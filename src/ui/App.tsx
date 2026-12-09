@@ -1,0 +1,130 @@
+import { useEffect, useState } from 'preact/hooks';
+import { useData } from '../store/store';
+import { BlockEditor } from './BlockEditor';
+import { Calendar } from './Calendar';
+import { History } from './History';
+import { ItemView } from './ItemView';
+import { Lists } from './Lists';
+import { ListView } from './ListView';
+import { NewList } from './NewList';
+import { colorVars, Sheet } from './parts';
+import { go, useRoute } from './router';
+import { Settings } from './Settings';
+import { Toast } from './toast';
+import { Today } from './Today';
+
+function useTheme(theme: 'system' | 'light' | 'dark') {
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const dark = theme === 'dark' || (theme === 'system' && mq.matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#1d1a16' : '#fbf6ee');
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, [theme]);
+}
+
+/** The + button: add to a list, or make a new one. */
+function AddSheet({ open, onClose, currentListId }: { open: boolean; onClose: () => void; currentListId?: string }) {
+  const d = useData();
+  const lists = [...d.lists].sort((a, b) => (a.id === currentListId ? -1 : b.id === currentListId ? 1 : a.order - b.order));
+  return (
+    <Sheet open={open} onClose={onClose} title="Add">
+      {lists.length > 0 && (
+        <>
+          <div class="hint" style={{ padding: '0 22px 8px' }}>
+            Add to a list
+          </div>
+          <div class="menu" style={{ marginBottom: '14px' }}>
+            {lists.map((l) => (
+              <button key={l.id} onClick={() => (onClose(), go(`/list/${l.id}?add=1&t=${Date.now()}`))}>
+                <span class="emo" style={{ ...colorVars(l), background: 'var(--c-bg)', borderRadius: '10px', padding: '4px' }}>
+                  {l.emoji}
+                </span>
+                <span>
+                  A {l.itemWord || 'item'} to {l.name}
+                </span>
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+      <div class="menu">
+        <button onClick={() => (onClose(), go('/new'))}>
+          <span class="emo">🧱</span>
+          <span>
+            New list<small>From a template or your own blocks</small>
+          </span>
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
+/** Re-renders when the day changes or the app comes back to the front, so Today is never stale. */
+function useClock() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    let day = new Date().toDateString();
+    const check = (force?: boolean) => {
+      const now = new Date().toDateString();
+      if (force || now !== day) {
+        day = now;
+        setTick((t) => t + 1);
+      }
+    };
+    const id = setInterval(() => check(), 60000);
+    const vis = () => document.visibilityState === 'visible' && check(true);
+    document.addEventListener('visibilitychange', vis);
+    return () => (clearInterval(id), document.removeEventListener('visibilitychange', vis));
+  }, []);
+}
+
+export function App() {
+  const d = useData();
+  useClock();
+  const route = useRoute();
+  const [adding, setAdding] = useState(false);
+  useTheme(d.settings.theme);
+  const [p0, p1, p2] = route.parts;
+
+  let page;
+  let tab = p0;
+  if (p0 === 'lists') page = <Lists />;
+  else if (p0 === 'list' && p1 && p2 === 'edit') (page = <BlockEditor id={p1} isNew={route.query.has('new')} />), (tab = 'lists');
+  else if (p0 === 'list' && p1) (page = <ListView key={p1 + (route.query.get('t') ?? '')} id={p1} openAdd={route.query.has('add')} />), (tab = 'lists');
+  else if (p0 === 'item' && p1) (page = <ItemView key={p1} id={p1} doneBlock={route.query.get('done')} />), (tab = '');
+  else if (p0 === 'new') page = <NewList />;
+  else if (p0 === 'settings') page = <Settings />;
+  else if (p0 === 'calendar') page = <Calendar />;
+  else if (p0 === 'history') (page = <History />), (tab = 'settings');
+  else (page = <Today />), (tab = 'today');
+
+  return (
+    <div class="app">
+      {page}
+      <nav class="tabbar">
+        <button class={tab === 'today' ? 'on' : ''} onClick={() => go('/today')}>
+          <span class="ic">🏡</span>Today
+        </button>
+        <button class={tab === 'lists' ? 'on' : ''} onClick={() => go('/lists')}>
+          <span class="ic">🗂️</span>Lists
+        </button>
+        <button class="plus" aria-label="Add" onClick={() => setAdding(true)}>
+          +
+        </button>
+        <button class={tab === 'calendar' ? 'on' : ''} onClick={() => go('/calendar')}>
+          <span class="ic">📅</span>Calendar
+        </button>
+        <button class={tab === 'settings' ? 'on' : ''} onClick={() => go('/settings')}>
+          <span class="ic">⚙️</span>Me
+        </button>
+      </nav>
+      <AddSheet open={adding} onClose={() => setAdding(false)} currentListId={p0 === 'list' ? p1 : undefined} />
+      <Toast />
+    </div>
+  );
+}

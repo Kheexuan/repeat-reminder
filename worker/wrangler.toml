@@ -1,0 +1,17 @@
+name = "repeat-reminder"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Check every 5 minutes for reminders that are due.
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "repeat-reminder"
+# Paste the id printed by: npx wrangler d1 create repeat-reminder
+database_id = "PASTE-YOUR-DATABASE-ID-HERE"
+
+[vars]
+# Where your app is hosted, e.g. "https://yourname.github.io". Use "*" while testing.
+ALLOWED_ORIGINS = "*"

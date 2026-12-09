@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reminder app – style options</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: #e9e9ee; color: #1c1c1e; padding: 32px 20px 80px; }
+  .intro { max-width: 900px; margin: 0 auto 40px; }
+  .intro h1 { font-size: 28px; margin-bottom: 8px; }
+  .intro p { color: #555; line-height: 1.5; }
+  section.option { max-width: 1100px; margin: 0 auto 56px; background: #fff; border-radius: 20px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .option-head { display: flex; gap: 16px; align-items: baseline; flex-wrap: wrap; margin-bottom: 6px; }
+  .option-head .letter { font-size: 15px; font-weight: 800; background: #1c1c1e; color: #fff; border-radius: 8px; padding: 2px 10px; }
+  .option-head h2 { font-size: 22px; }
+  .option .desc { color: #444; line-height: 1.5; margin-bottom: 4px; max-width: 760px; }
+  .option .meta { color: #777; font-size: 14px; margin-bottom: 22px; }
+  .phones { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; }
+  .phone-wrap { text-align: center; }
+  .phone-wrap .cap { font-size: 13px; color: #777; margin-top: 10px; }
+  .phone { width: 340px; height: 700px; border-radius: 46px; border: 10px solid #111; overflow: hidden; position: relative; display: flex; flex-direction: column; text-align: left; }
+  .screen { flex: 1; overflow-y: auto; scrollbar-width: none; }
+  .screen::-webkit-scrollbar { display: none; }
+  .status { height: 40px; display: flex; justify-content: space-between; align-items: center; padding: 0 26px; font-size: 13px; font-weight: 600; flex-shrink: 0; }
+  .tabbar { height: 74px; display: flex; justify-content: space-around; align-items: flex-start; padding-top: 10px; flex-shrink: 0; font-size: 11px; }
+  .tabbar div { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tabbar .ic { font-size: 20px; line-height: 1; }
+
+  /* ========== A: Calm & Native ========== */
+  .sA { background: #f2f2f7; color: #1c1c1e; font-family: -apple-system, "SF Pro Text", system-ui, "Segoe UI", sans-serif; }
+  .sA .big { font-size: 32px; font-weight: 700; padding: 6px 18px 2px; letter-spacing: -.5px; }
+  .sA .sub { color: #8e8e93; font-size: 14px; padding: 0 18px 14px; }
+  .sA .grp-t { font-size: 13px; text-transform: uppercase; color: #8e8e93; padding: 14px 32px 6px; letter-spacing: .3px; }
+  .sA .grp-t.late { color: #ff3b30; }
+  .sA .grp { background: #fff; border-radius: 12px; margin: 0 16px; overflow: hidden; }
+  .sA .row { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-bottom: .5px solid #e5e5ea; }
+  .sA .row:last-child { border-bottom: 0; }
+  .sA .ring { width: 30px; height: 30px; flex-shrink: 0; }
+  .sA .txt { flex: 1; min-width: 0; }
+  .sA .t1 { font-size: 16px; }
+  .sA .t2 { font-size: 13px; color: #8e8e93; }
+  .sA .when { font-size: 13px; color: #8e8e93; white-space: nowrap; }
+  .sA .when.late { color: #ff3b30; font-weight: 600; }
+  .sA .when.today { color: #007aff; font-weight: 600; }
+  .sA .chips { display: flex; gap: 6px; margin-top: 3px; flex-wrap: wrap; }
+  .sA .chip { font-size: 12px; color: #636366; background: #f2f2f7; border-radius: 6px; padding: 1px 7px; }
+  .sA .add { color: #007aff; font-size: 16px; padding: 12px 14px; }
+  .sA .slot { display: flex; justify-content: space-between; padding: 11px 14px; border-bottom: .5px solid #e5e5ea; font-size: 15px; }
+  .sA .slot span:last-child { color: #8e8e93; }
+  .sA .tabbar { background: rgba(249,249,249,.94); border-top: .5px solid #d1d1d6; color: #8e8e93; }
+  .sA .tabbar .on { color: #007aff; }
+  .sA .navrow { display: flex; justify-content: space-between; padding: 4px 18px; color: #007aff; font-size: 16px; }
+
+  /* ========== B: Soft & Friendly ========== */
+  .sB { background: #fbf6ee; color: #3a3226; font-family: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif; }
+  .sB .hello { padding: 8px 22px 0; font-size: 15px; color: #9a8c78; }
+  .sB .big { font-size: 30px; font-weight: 800; padding: 0 22px 16px; }
+  .sB .sec { font-size: 15px; font-weight: 800; padding: 8px 22px 10px; display: flex; gap: 8px; align-items: center; }
+  .sB .sec .n { background: #3a3226; color: #fbf6ee; border-radius: 20px; font-size: 12px; padding: 1px 8px; }
+  .sB .card { margin: 0 16px 12px; border-radius: 24px; padding: 14px; display: flex; gap: 12px; align-items: center; }
+  .sB .card.plants { background: #e3f0d9; } .sB .card.pets { background: #fde3cf; } .sB .card.home { background: #e6e1f7; }
+  .sB .card.car { background: #d9ebf5; } .sB .card.admin { background: #f6e7b8; }
+  .sB .av { width: 48px; height: 48px; border-radius: 16px; background: rgba(255,255,255,.7); display: grid; place-items: center; font-size: 26px; flex-shrink: 0; }
+  .sB .txt { flex: 1; min-width: 0; }
+  .sB .t1 { font-weight: 800; font-size: 16px; }
+  .sB .t2 { font-size: 13px; opacity: .7; margin-bottom: 7px; }
+  .sB .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.75); overflow: hidden; }
+  .sB .bar i { display: block; height: 100%; border-radius: 8px; background: #7cb36a; }
+  .sB .bar i.mid { background: #f0a43a; } .sB .bar i.late { background: #e8604c; }
+  .sB .done { width: 40px; height: 40px; border-radius: 50%; border: 2.5px solid rgba(58,50,38,.35); flex-shrink: 0; display: grid; place-items: center; font-size: 18px; color: transparent; }
+  .sB .when { font-size: 12px; font-weight: 700; margin-top: 5px; opacity: .75; }
+  .sB .when.late { color: #c4412d; opacity: 1; }
+  .sB .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 7px; }
+  .sB .chip { font-size: 12px; background: rgba(255,255,255,.7); border-radius: 10px; padding: 2px 8px; font-weight: 600; }
+  .sB .addcard { margin: 4px 16px 20px; border: 2.5px dashed #d8ccb8; border-radius: 24px; padding: 14px; }
+  .sB .addcard .h { font-weight: 800; margin-bottom: 10px; }
+  .sB .slot { background: #fff; border-radius: 14px; padding: 9px 12px; font-size: 14px; margin-bottom: 7px; display: flex; justify-content: space-between; }
+  .sB .slot span:last-child { color: #b0a28c; }
+  .sB .tabbar { background: #fff; border-radius: 26px 26px 0 0; color: #b0a28c; box-shadow: 0 -4px 20px rgba(0,0,0,.05); }
+  .sB .tabbar .on { color: #3a3226; font-weight: 800; }
+  .sB .tabbar .plus { background: #3a3226; color: #fff; width: 50px; height: 50px; border-radius: 18px; justify-content: center; font-size: 26px; margin-top: -6px; }
+  .sB .back { padding: 4px 22px 0; color: #9a8c78; font-size: 15px; }
+
+  /* ========== C: Night Bento ========== */
+  .sC { background: #0d0e12; color: #f2f2f2; font-family: "Inter", system-ui, "Segoe UI", sans-serif; }
+  .sC .top { display: flex; justify-content: space-between; align-items: center; padding: 8px 18px 14px; }
+  .sC .big { font-size: 28px; font-weight: 700; letter-spacing: -.5px; }
+  .sC .date { color: #7d7f88; font-size: 13px; }
+  .sC .bento { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 14px 10px; }
+  .sC .tile { background: #1a1c22; border-radius: 22px; padding: 14px; min-height: 128px; display: flex; flex-direction: column; justify-content: space-between; position: relative; }
+  .sC .tile.wide { grid-column: span 2; min-height: 0; flex-direction: row; align-items: center; gap: 12px; }
+  .sC .tile.hot { background: #c6f432; color: #0d0e12; }
+  .sC .tile.red { background: #ff5a4e; color: #fff; }
+  .sC .num { font-size: 34px; font-weight: 800; letter-spacing: -1px; line-height: 1; }
+  .sC .unit { font-size: 13px; opacity: .7; font-weight: 600; }
+  .sC .t1 { font-weight: 700; font-size: 15px; }
+  .sC .t2 { font-size: 12px; opacity: .6; }
+  .sC .emo { font-size: 22px; }
+  .sC .lbl { font-size: 12px; color: #7d7f88; text-transform: uppercase; letter-spacing: 1px; padding: 8px 18px 8px; }
+  .sC .chk { position: absolute; top: 12px; right: 12px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid currentColor; opacity: .5; }
+  .sC .seg { display: flex; gap: 3px; margin-top: 8px; }
+  .sC .seg i { flex: 1; height: 5px; border-radius: 3px; background: #2c2f37; }
+  .sC .seg i.f { background: #c6f432; } .sC .seg i.r { background: #ff5a4e; }
+  .sC .tile .seg i { background: rgba(255,255,255,.12); }
+  .sC .tile .seg i.f { background: #c6f432; } .sC .tile .seg i.r { background: #ff5a4e; }
+  .sC .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .sC .chip { font-size: 11px; background: #2c2f37; border-radius: 8px; padding: 2px 7px; color: #c9cbd2; }
+  .sC .slot { background: #22252d; border-radius: 14px; padding: 10px 12px; font-size: 14px; display: flex; justify-content: space-between; margin-bottom: 7px; }
+  .sC .slot span:last-child { color: #7d7f88; }
+  .sC .tabbar { background: #15171c; color: #6b6e77; }
+  .sC .tabbar .on { color: #c6f432; }
+  .sC .tabbar .plus { background: #c6f432; color: #0d0e12; width: 48px; height: 48px; border-radius: 50%; justify-content: center; font-size: 26px; font-weight: 700; margin-top: -4px; }
+
+  /* ========== D: Bold Pop ========== */
+  .sD { background: #fff7e0; color: #111; font-family: "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif; }
+  .sD .big { font-size: 38px; font-weight: 900; padding: 4px 18px 0; letter-spacing: -1px; line-height: 1; }
+  .sD .sub { padding: 6px 18px 16px; font-weight: 700; }
+  .sD .sub b { background: #ff5c8a; color: #fff; padding: 1px 6px; border: 2px solid #111; border-radius: 6px; }
+  .sD .card { margin: 0 16px 14px; border: 3px solid #111; border-radius: 18px; box-shadow: 4px 4px 0 #111; padding: 12px; display: flex; align-items: center; gap: 12px; background: #fff; }
+  .sD .card.plants { background: #8de3a5; } .sD .card.pets { background: #ffb36b; } .sD .card.home { background: #b9a6ff; }
+  .sD .card.car { background: #7fd3ff; } .sD .card.admin { background: #ffe066; }
+  .sD .av { width: 46px; height: 46px; border: 3px solid #111; border-radius: 12px; background: #fff; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+  .sD .txt { flex: 1; min-width: 0; }
+  .sD .t1 { font-weight: 900; font-size: 17px; }
+  .sD .t2 { font-size: 13px; font-weight: 700; opacity: .75; }
+  .sD .tag { display: inline-block; margin-top: 5px; font-size: 12px; font-weight: 900; border: 2px solid #111; border-radius: 20px; padding: 1px 8px; background: #fff; }
+  .sD .tag.late { background: #ff4d4d; color: #fff; }
+  .sD .tag.today { background: #111; color: #fff; }
+  .sD .btn { border: 3px solid #111; border-radius: 12px; background: #fff; font-weight: 900; padding: 8px 10px; font-size: 13px; box-shadow: 2px 2px 0 #111; flex-shrink: 0; }
+  .sD .sec { font-weight: 900; font-size: 14px; text-transform: uppercase; padding: 6px 18px 10px; letter-spacing: 1px; }
+  .sD .chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+  .sD .chip { font-size: 11px; font-weight: 800; background: rgba(255,255,255,.8); border: 2px solid #111; border-radius: 8px; padding: 0 6px; }
+  .sD .addbox { margin: 4px 16px 20px; border: 3px dashed #111; border-radius: 18px; padding: 12px; background: #fff; }
+  .sD .addbox .h { font-weight: 900; margin-bottom: 8px; }
+  .sD .slot { border: 2px solid #111; border-radius: 10px; padding: 8px 10px; font-size: 14px; font-weight: 700; margin-bottom: 7px; display: flex; justify-content: space-between; }
+  .sD .slot span:last-child { color: #888; }
+  .sD .tabbar { background: #111; color: #aaa; border-radius: 0; }
+  .sD .tabbar .on { color: #ffe066; }
+  .sD .tabbar .plus { background: #ffe066; color: #111; border: 3px solid #fff; width: 50px; height: 50px; border-radius: 14px; justify-content: center; font-size: 26px; font-weight: 900; margin-top: -8px; }
+  .sD .back { padding: 4px 18px 0; font-weight: 800; }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Pick a style</h1>
+  <p>Each option shows the same two screens: <b>Today</b> (what needs doing) and a <b>list you built</b> (My Plants, made from blocks: Name, Water every…, Sunlight). Each style also shows how soon something is due in its own way. The phones scroll.</p>
+</div>
+
+<div id="options"></div>
+
+<script>
+const today = {
+  late:  [{ic:'🌿', item:'Basil', task:'Water', list:'plants', when:'1 day late', p:1.5}],
+  now:   [{ic:'🪴', item:'Monstera', task:'Water', list:'plants', when:'Today', p:1},
+          {ic:'🐶', item:'Max', task:'Flea medicine', list:'pets', when:'Today', p:1}],
+  soon:  [{ic:'🛏️', item:'Bedsheets', task:'Change', list:'home', when:'In 2 days', p:.7},
+          {ic:'🚗', item:'Honda Civic', task:'Oil change', list:'car', when:'In 300 km', p:.94},
+          {ic:'🛂', item:'Passport', task:'Renew', list:'admin', when:'In 4 months', p:.2}]
+};
+const plants = [
+  {ic:'🌿', name:'Basil', water:'Every 2 days', sun:'Bright', when:'1 day late', p:1.5},
+  {ic:'🪴', name:'Monstera', water:'Every 7 days', sun:'Bright', when:'Today', p:1},
+  {ic:'🌱', name:'Snake plant', water:'Every 14 days', sun:'Low', when:'In 5 days', p:.64},
+  {ic:'🌵', name:'Cactus', water:'Every 3 weeks', sun:'Bright', when:'In 12 days', p:.43},
+];
+const state = w => w.includes('late') ? 'late' : (w === 'Today' ? 'today' : '');
+const status = '<div class="status"><span>9:41</span><span>●●● 🔋</span></div>';
+const slots = [['Name','e.g. Fern'],['💧 Water every','7 days'],['☀️ Sunlight','Low · Med · Bright']];
+
+function ring(p, color) {
+  const c = 2*Math.PI*12, f = Math.min(p,1)*c;
+  return `<svg class="ring" viewBox="0 0 30 30"><circle cx="15" cy="15" r="12" fill="none" stroke="#e5e5ea" stroke-width="3.5"/>
+  <circle cx="15" cy="15" r="12" fill="none" stroke="${color}" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${f} ${c}" transform="rotate(-90 15 15)"/></svg>`;
+}
+const ringColor = p => p >= 1.01 ? '#ff3b30' : p >= .95 ? '#007aff' : p > .6 ? '#ff9f0a' : '#34c759';
+
+/* ---------- A ---------- */
+function A_today() {
+  const row = t => `<div class="row">${ring(t.p, ringColor(t.p))}<div class="txt"><div class="t1">${t.item} · ${t.task}</div><div class="t2">${t.ic} ${t.list[0].toUpperCase()+t.list.slice(1)}</div></div><div class="when ${state(t.when)}">${t.when}</div></div>`;
+  return `<div class="screen">${status}<div class="big">Today</div><div class="sub">Thursday, 10 December</div>
+  <div class="grp-t late">Overdue</div><div class="grp">${today.late.map(row).join('')}</div>
+  <div class="grp-t">Today</div><div class="grp">${today.now.map(row).join('')}</div>
+  <div class="grp-t">Coming up</div><div class="grp">${today.soon.map(row).join('')}</div><div style="height:20px"></div></div>
+  <div class="tabbar"><div class="on"><span class="ic">☑︎</span>Today</div><div><span class="ic">▤</span>Lists</div><div><span class="ic">⊕</span>Add</div><div><span class="ic">⚙︎</span>Settings</div></div>`;
+}
+function A_list() {
+  const row = t => `<div class="row">${ring(t.p, ringColor(t.p))}<div class="txt"><div class="t1">${t.ic} ${t.name}</div><div class="chips"><span class="chip">💧 ${t.water}</span><span class="chip">☀️ ${t.sun}</span></div></div><div class="when ${state(t.when)}">${t.when}</div></div>`;
+  return `<div class="screen">${status}<div class="navrow"><span>‹ Lists</span><span>Edit blocks</span></div><div class="big">My Plants</div><div class="sub">4 plants · 1 needs water</div>
+  <div class="grp">${plants.map(row).join('')}<div class="add">＋ Add plant</div></div>
+  <div class="grp-t">New plant (fills your blocks)</div><div class="grp">${slots.map(s=>`<div class="slot"><span>${s[0]}</span><span>${s[1]}</span></div>`).join('')}</div><div style="height:20px"></div></div>
+  <div class="tabbar"><div><span class="ic">☑︎</span>Today</div><div class="on"><span class="ic">▤</span>Lists</div><div><span class="ic">⊕</span>Add</div><div><span class="ic">⚙︎</span>Settings</div></div>`;
+}
+
+/* ---------- B ---------- */
+const barCls = p => p > 1.01 ? 'late' : p > .6 ? 'mid' : '';
+function B_today() {
+  const card = t => `<div class="card ${t.list}"><div class="av">${t.ic}</div><div class="txt"><div class="t1">${t.task} ${t.item}</div><div class="bar"><i class="${barCls(t.p)}" style="width:${Math.min(t.p,1)*100}%"></i></div><div class="when ${state(t.when)}">${t.when}</div></div><div class="done">✓</div></div>`;
+  return `<div class="screen">${status}<div class="hello">Good morning ☀️</div><div class="big">3 things today</div>
+  <div class="sec">Needs you now <span class="n">3</span></div>${[...today.late, ...today.now].map(card).join('')}
+  <div class="sec">Coming up</div>${today.soon.map(card).join('')}<div style="height:16px"></div></div>
+  <div class="tabbar"><div class="on"><span class="ic">🏡</span>Today</div><div><span class="ic">🗂️</span>Lists</div><div class="plus">+</div><div><span class="ic">📅</span>Calendar</div><div><span class="ic">⚙️</span>Me</div></div>`;
+}
+function B_list() {
+  const card = t => `<div class="card plants"><div class="av">${t.ic}</div><div class="txt"><div class="t1">${t.name}</div><div class="chips"><span class="chip">💧 ${t.water}</span><span class="chip">☀️ ${t.sun}</span></div><div class="bar"><i class="${barCls(t.p)}" style="width:${Math.min(t.p,1)*100}%"></i></div><div class="when ${state(t.when)}">${t.when}</div></div><div class="done">✓</div></div>`;
+  return `<div class="screen">${status}<div class="back">‹ Lists</div><div class="big">🌱 My Plants</div>${plants.map(card).join('')}
+  <div class="addcard"><div class="h">＋ Add a plant</div>${slots.map(s=>`<div class="slot"><span>${s[0]}</span><span>${s[1]}</span></div>`).join('')}</div></div>
+  <div class="tabbar"><div><span class="ic">🏡</span>Today</div><div class="on"><span class="ic">🗂️</span>Lists</div><div class="plus">+</div><div><span class="ic">📅</span>Calendar</div><div><span class="ic">⚙️</span>Me</div></div>`;
+}
+
+/* ---------- C ---------- */
+function seg(p) { const n = 8, f = Math.round(Math.min(p,1)*n); return `<div class="seg">${Array.from({length:n},(_,i)=>`<i class="${i<f ? (p>1.01?'r':'f') : ''}"></i>`).join('')}</div>`; }
+function bigNum(w) {
+  if (w === 'Today') return ['Now',''];
+  const m = w.match(/(\d+)\s*(\w+)/); if (!m) return [w,''];
+  return [m[1], w.includes('late') ? m[2]+' late' : m[2]];
+}
+function C_today() {
+  const tile = (t, cls) => { const [n,u] = bigNum(t.when); return `<div class="tile ${cls||''}"><div class="chk"></div><span class="emo">${t.ic}</span><div><div class="num">${n}</div><div class="unit">${u}</div><div class="t1">${t.item}</div><div class="t2">${t.task}</div></div></div>`; };
+  const wide = t => `<div class="tile wide"><span class="emo">${t.ic}</span><div style="flex:1"><div class="t1">${t.item} · ${t.task}</div>${seg(t.p)}</div><div class="t2" style="opacity:.8">${t.when}</div></div>`;
+  return `<div class="screen">${status}<div class="top"><div><div class="date">THU 10 DEC</div><div class="big">Today</div></div><div class="chip" style="font-size:13px;padding:5px 10px">3 due</div></div>
+  <div class="bento">${tile(today.late[0],'red')}${tile(today.now[0],'hot')}${tile(today.now[1])}<div class="tile"><span class="emo">📊</span><div><div class="num">12</div><div class="unit">day streak</div><div class="t2">all done on time</div></div></div></div>
+  <div class="lbl">Coming up</div><div class="bento">${today.soon.map(wide).join('')}</div><div style="height:16px"></div></div>
+  <div class="tabbar"><div class="on"><span class="ic">◉</span>Today</div><div><span class="ic">▦</span>Lists</div><div class="plus">+</div><div><span class="ic">◷</span>History</div><div><span class="ic">⚙︎</span>Settings</div></div>`;
+}
+function C_list() {
+  const t2 = t => `<div class="tile wide" style="align-items:flex-start"><span class="emo">${t.ic}</span><div style="flex:1"><div style="display:flex;justify-content:space-between"><span class="t1">${t.name}</span><span class="t2" style="opacity:.9;color:${t.p>1.01?'#ff5a4e':t.p>=1?'#c6f432':'inherit'}">${t.when}</span></div><div class="chips" style="margin-top:6px"><span class="chip">💧 ${t.water}</span><span class="chip">☀️ ${t.sun}</span></div>${seg(t.p)}</div></div>`;
+  return `<div class="screen">${status}<div class="top"><div><div class="date">‹ LISTS</div><div class="big">My Plants</div></div><div class="chip" style="font-size:13px;padding:5px 10px">Edit blocks</div></div>
+  <div class="bento">${plants.map(t2).join('')}<div class="tile wide" style="display:block"><div class="t1" style="margin-bottom:10px">＋ Add plant</div>${slots.map(s=>`<div class="slot"><span>${s[0]}</span><span>${s[1]}</span></div>`).join('')}</div></div><div style="height:16px"></div></div>
+  <div class="tabbar"><div><span class="ic">◉</span>Today</div><div class="on"><span class="ic">▦</span>Lists</div><div class="plus">+</div><div><span class="ic">◷</span>History</div><div><span class="ic">⚙︎</span>Settings</div></div>`;
+}
+
+/* ---------- D ---------- */
+function D_today() {
+  const card = t => `<div class="card ${t.list}"><div class="av">${t.ic}</div><div class="txt"><div class="t1">${t.item}</div><div class="t2">${t.task}</div><span class="tag ${state(t.when)}">${t.when}</span></div><div class="btn">DONE</div></div>`;
+  return `<div class="screen">${status}<div class="big">TODAY!</div><div class="sub">You've got <b>3</b> things to do</div>
+  ${[...today.late, ...today.now].map(card).join('')}<div class="sec">Coming up →</div>${today.soon.map(card).join('')}<div style="height:12px"></div></div>
+  <div class="tabbar"><div class="on"><span class="ic">★</span>Today</div><div><span class="ic">▤</span>Lists</div><div class="plus">+</div><div><span class="ic">◷</span>History</div><div><span class="ic">⚙</span>Settings</div></div>`;
+}
+function D_list() {
+  const card = t => `<div class="card plants"><div class="av">${t.ic}</div><div class="txt"><div class="t1">${t.name}</div><div class="chips"><span class="chip">💧 ${t.water}</span><span class="chip">☀️ ${t.sun}</span></div><span class="tag ${state(t.when)}">${t.when}</span></div><div class="btn">💧</div></div>`;
+  return `<div class="screen">${status}<div class="back">← LISTS</div><div class="big">MY PLANTS</div><div class="sub">4 plants · <b>1</b> thirsty</div>${plants.map(card).join('')}
+  <div class="addbox"><div class="h">＋ NEW PLANT</div>${slots.map(s=>`<div class="slot"><span>${s[0]}</span><span>${s[1]}</span></div>`).join('')}</div></div>
+  <div class="tabbar"><div><span class="ic">★</span>Today</div><div class="on"><span class="ic">▤</span>Lists</div><div class="plus">+</div><div><span class="ic">◷</span>History</div><div><span class="ic">⚙</span>Settings</div></div>`;
+}
+
+const options = [
+  {k:'A', cls:'sA', name:'Calm & Native', today:A_today, list:A_list,
+   desc:'Looks like a built-in iPhone app: grey background, white grouped rows, one blue accent. A small ring next to each task fills up as it gets closer to due (green, then orange, then red when late).',
+   meta:'Inspired by Apple Reminders, Things 3 and Streaks · Easiest to get through App Store review later · Plain, but never tiring'},
+  {k:'B', cls:'sB', name:'Soft & Friendly', today:B_today, list:B_list,
+   desc:'Warm cream background, rounded pastel cards with a colour per list (plants green, pets peach, home lavender). A bar empties as the task gets closer to due, like Tody\'s "condition" bar. Big round tick buttons.',
+   meta:'Inspired by Tody, Sweepy and Planta · Feels cosy and encouraging · Colours make lists easy to tell apart'},
+  {k:'C', cls:'sC', name:'Night Bento', today:C_today, list:C_list,
+   desc:'Dark mode with a tile grid ("bento"). What\'s due now gets big tiles with big numbers; coming-up tasks get slim tiles with a segmented meter. Neon lime accent, red for late.',
+   meta:'Inspired by 2026 bento-grid dashboards and Apple widgets · Very scannable at a glance · Has room for stats like streaks'},
+  {k:'D', cls:'sD', name:'Bold Pop', today:D_today, list:D_list,
+   desc:'Thick black outlines, hard shadows, bright flat colours, chunky buttons. A coloured tag says when each task is due; late tags turn red.',
+   meta:'Inspired by "neo-brutalist" design (Gumroad, Duolingo-style energy) · Fun and memorable · Loud, which can get tiring'},
+];
+document.getElementById('options').innerHTML = options.map(o => `
+<section class="option"><div class="option-head"><span class="letter">${o.k}</span><h2>${o.name}</h2></div>
+<p class="desc">${o.desc}</p><p class="meta">${o.meta}</p>
+<div class="phones"><div class="phone-wrap"><div class="phone ${o.cls}">${o.today()}</div><div class="cap">Today</div></div>
+<div class="phone-wrap"><div class="phone ${o.cls}">${o.list()}</div><div class="cap">A list you built: My Plants</div></div></div></section>`).join('');
+</script>
+</body>
+</html>
