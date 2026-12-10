@@ -94,6 +94,9 @@ export const bySoonest = (t: Day) => (a: TaskRef, b: TaskRef) => {
   return x < y ? -1 : x > y ? 1 : urgency(b, t) - urgency(a, t);
 };
 
+/** Time of day something was done; blank when it was logged afterwards for an earlier day. */
+export const doneTime = (c: { at: string; noTime?: boolean }) => (c.noTime ? '' : new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
+
 /** One-tap done; count tasks open the item to ask for the reading. */
 export function quickDone(r: TaskRef) {
   if (r.schedule.mode === 'count') go(`/item/${r.item.id}?done=${r.block.id}`);
@@ -101,8 +104,14 @@ export function quickDone(r: TaskRef) {
 }
 
 /** Marks done with an undo toast. */
-export function markDone(ref: TaskRef, kind: 'done' | 'skip' = 'done', extra?: { note?: string; reading?: number }) {
-  const c = update((d) => completeTask(d, ref.item.id, ref.block.id, kind, new Date(), extra));
+export function markDone(ref: TaskRef, kind: 'done' | 'skip' = 'done', extra?: { note?: string; reading?: number; day?: Day }) {
+  // An earlier day is logged at midday that day, and the next one counts from it.
+  const when = extra?.day && extra.day < today() ? new Date(extra.day + 'T12:00:00') : new Date();
+  const c = update((d) => {
+    const x = completeTask(d, ref.item.id, ref.block.id, kind, when, extra);
+    if (extra?.day && extra.day < today()) x.noTime = true;
+    return x;
+  });
   navigator.vibrate?.(12);
   // Count what's left from the task as it is now, after this one was ticked.
   const after = getItem(getData(), ref.item.id)?.tasks[ref.block.id];

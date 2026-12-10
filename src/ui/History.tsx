@@ -5,7 +5,7 @@ import { getItem, getList, itemName, repeatBlocks, stats, taskTitle } from '../c
 import { formatCount } from '../core/schedule';
 import type { Completion } from '../core/types';
 import { useData } from '../store/store';
-import { Avatar, colorVars, Empty } from './parts';
+import { Avatar, colorVars, doneTime, Empty } from './parts';
 import { back, go } from './router';
 
 function Stat({ value, label }: { value: string; label: string }) {
@@ -111,7 +111,7 @@ export function History() {
                     {c.kind === 'done' ? '✓' : '⏭️'} {taskTitle(block, list, item) || itemName(list, item)}
                   </div>
                   <div class="t2">
-                    {new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {doneTime(c)}
                     {c.kind === 'skip' && ' · skipped'}
                     {late && ' · late'}
                     {c.reading !== undefined && block.schedule.mode === 'count' && ` · ${formatCount(c.reading, block.schedule.unit)}`}

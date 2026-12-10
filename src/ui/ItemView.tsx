@@ -9,9 +9,9 @@ import { ITEM_EMOJIS } from '../core/templates';
 import type { Block, Completion, RepeatBlock } from '../core/types';
 import { deletePhoto, useData, update } from '../store/store';
 import { AddBlockSheet, EmojiRow } from './AddBlock';
-import { NextPicker, ScheduleEditor, TimesPicker } from './ScheduleEditor';
+import { Chips, NextPicker, ScheduleEditor, TimesPicker } from './ScheduleEditor';
 import { BlockValueInput } from './fields';
-import { Avatar, colorVars, Empty, markDone, Seg, timesWord, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
+import { Avatar, colorVars, doneTime, Empty, markDone, Seg, timesWord, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
 import { back, canGoBack, go, replace } from './router';
 import { toast } from './toast';
 
@@ -21,10 +21,16 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
   const last = latestReading(r.task)?.value;
   const [reading, setReading] = useState<string>(last !== undefined ? String(last) : '');
   const [note, setNote] = useState('');
+  const t = today();
+  const [day, setDay] = useState(t);
+  const [picking, setPicking] = useState(false);
+  const quick = [t, addToDay(t, -1, 'day'), addToDay(t, -2, 'day')];
   useEffect(() => {
     if (open) {
       setReading(last !== undefined ? String(last) : '');
       setNote('');
+      setDay(today());
+      setPicking(false);
     }
   }, [open]);
   const value = reading === '' ? undefined : Number(reading);
@@ -41,6 +47,19 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
             {bad && <div class="hint warn">That's lower than the last reading ({formatCount(last!, r.schedule.unit)}).</div>}
           </>
         )}
+        <h4 class="mini" style={{ marginTop: 0 }}>When did you do it?</h4>
+        <Chips
+          value={picking || !quick.includes(day) ? 'pick' : day}
+          options={[[quick[0], 'Today'], [quick[1], 'Yesterday'], [quick[2], '2 days ago'], ['pick', !quick.includes(day) ? formatDay(day, t) : 'Another day…']]}
+          onChange={(k) => (k === 'pick' ? setPicking(true) : (setPicking(false), setDay(k)))}
+        />
+        {(picking || !quick.includes(day)) && (
+          <div class="field">
+            <span class="lbl">Done on</span>
+            <input type="date" max={t} value={day} onInput={(e) => setDay((e.target as HTMLInputElement).value || t)} />
+          </div>
+        )}
+        {day < t && r.schedule.mode === 'after' && <div class="hint">The next one is counted from that day.</div>}
         <div class="field col">
           <label>Note (optional)</label>
           <textarea rows={2} placeholder="e.g. used half-strength feed" value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
@@ -49,7 +68,7 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
           class="btn block"
           disabled={bad}
           onClick={() => {
-            markDone(r, 'done', { note, reading: isCount ? value : undefined });
+            markDone(r, 'done', { note, reading: isCount ? value : undefined, day });
             onClose();
           }}
         >
@@ -163,7 +182,10 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
           </button>
           {!isCount && (
             <button onClick={onDoneNote}>
-              <span class="emo">✏️</span>Done, with a note
+              <span class="emo">✏️</span>
+              <span>
+                Done earlier, or with a note<small>Say it was yesterday or another day, and add a note</small>
+              </span>
             </button>
           )}
           {r.task.nextDue && (
@@ -351,7 +373,7 @@ function HistoryList({ itemId, name, onPick }: { itemId: string; name: string; o
             </span>
             <span class="when">
               {day === t ? 'Today' : day === addToDay(t, -1, 'day') ? 'Yesterday' : formatDay(day, t)}
-              <small>{new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
+              <small>{doneTime(c)}</small>
             </span>
           </button>
         );

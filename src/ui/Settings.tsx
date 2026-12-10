@@ -186,6 +186,7 @@ export function Settings() {
                 a.click();
                 setTimeout(() => URL.revokeObjectURL(a.href), 2000);
               }
+              set({ lastBackupAt: Date.now() });
             })
           }
         >
@@ -211,6 +212,8 @@ export function Settings() {
 
       <p class="hint" style={{ textAlign: 'center', padding: '24px 22px 0' }}>
         {plural(d.lists.length, 'list')} · {plural(d.items.length, 'item')} · {plural(d.completions.filter((c) => c.kind === 'done').length, 'thing')} done
+        <br />
+Last backup: {s.lastBackupAt ? new Date(s.lastBackupAt).toLocaleDateString() : 'never'}
         <br />
         Repeat Reminder v0.1
       </p>

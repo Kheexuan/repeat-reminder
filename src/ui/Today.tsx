@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { diffDays, formatDay, formatLongToday, toDay, today } from '../core/dates';
 import { allTasks, type TaskRef } from '../core/ops';
-import { pushSupport, serverUrl } from '../notify/push';
+import { isIOS, isStandalone, pushSupport, serverUrl } from '../notify/push';
 import { update, useData } from '../store/store';
 import { Empty, TaskCard, TaskMenu, urgency } from './parts';
 import { go } from './router';
@@ -12,6 +12,58 @@ function greeting(name: string) {
   return `${g}${name ? ', ' + name : ''} ${h < 18 && h >= 5 ? '☀️' : '🌙'}`;
 }
 
+
+const hiddenUntil = (k: string) => Number(localStorage.getItem(k) ?? 0) > Date.now();
+const hideFor = (k: string, days: number) => localStorage.setItem(k, String(Date.now() + days * 864e5));
+
+/** iPhone in Safari: the Home Screen app keeps its own data, and Safari may clear a website's after a week unused. */
+function InstallNotice({ hasData }: { hasData: boolean }) {
+  const [hide, setHide] = useState(() => hiddenUntil('hide-install-until'));
+  if (hide || !isIOS() || isStandalone()) return null;
+  return (
+    <div class="banner">
+      <span>📲</span>
+      <div>
+        <b>Add to your Home Screen first</b>
+        Tap <b style={{ display: 'inline' }}>Share → Add to Home Screen</b>, then open the app from there. Lists made here in Safari don't move over by themselves, and Safari can clear them after a week unused.
+        {hasData && ' Already have lists here? Save a backup in Me, then restore it in the Home Screen app.'}
+        <div style={{ marginTop: '8px' }}>
+          <button class="link" style={{ padding: 0 }} onClick={() => (hideFor('hide-install-until', 3), setHide(true))}>
+            Later
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Everything lives on this phone only, so nudge a backup about once a month. */
+function BackupNotice() {
+  const d = useData();
+  const [hide, setHide] = useState(() => hiddenUntil('hide-backup-until'));
+  if (hide || d.items.length === 0) return null;
+  const last = d.settings.lastBackupAt;
+  const oldest = Math.min(...d.items.map((i) => Date.parse(i.createdAt)));
+  const due = last ? Date.now() - last > 30 * 864e5 : Date.now() - oldest > 7 * 864e5;
+  if (!due) return null;
+  return (
+    <div class="banner">
+      <span>💾</span>
+      <div>
+        <b>{last ? 'Time for a fresh backup' : 'Save a backup'}</b>
+        Your lists and history live only on this phone. A backup file keeps them safe if the phone or the app goes.
+        <div style={{ marginTop: '8px', display: 'flex', gap: '14px' }}>
+          <button class="link strong" style={{ padding: 0 }} onClick={() => go('/settings')}>
+            Go to backup
+          </button>
+          <button class="link" style={{ padding: 0 }} onClick={() => (hideFor('hide-backup-until', 7), setHide(true))}>
+            Later
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function Today() {
   const d = useData();
@@ -24,6 +76,7 @@ export function Today() {
     return (
       <div class="page">
         <div class="hello">{greeting(d.settings.name)}</div>
+        <InstallNotice hasData={false} />
         <Empty emoji="🌱" title="Let's set up your first list" text="Pick a ready-made list like Plants or Pets, or build your own from blocks. It takes a minute.">
           <button class="btn" onClick={() => go('/new')}>
             Make a list
@@ -61,6 +114,9 @@ export function Today() {
         {greeting(d.settings.name)} · {formatLongToday()}
       </div>
       <h1 class="big">{needs.length ? `${needs.length} thing${needs.length > 1 ? 's' : ''} today` : 'All caught up'}</h1>
+
+      <InstallNotice hasData={d.items.length > 0} />
+      <BackupNotice />
 
       {d.settings.vacationUntil && d.settings.vacationUntil > t && (
         <div class="banner">

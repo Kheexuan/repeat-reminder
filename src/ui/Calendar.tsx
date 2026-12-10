@@ -4,7 +4,7 @@ import { allTasks, getItem, getList, itemName, repeatBlocks, taskTitle, type Tas
 import { projectDays } from '../core/schedule';
 import { COLORS, type Completion } from '../core/types';
 import { useData } from '../store/store';
-import { Avatar, colorVars, Empty, quickDone, Tick } from './parts';
+import { Avatar, colorVars, doneTime, Empty, quickDone, Tick } from './parts';
 import { go } from './router';
 
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -134,7 +134,7 @@ export function Calendar() {
                 <div class="txt">
                   <div class="t1">✓ {taskTitle(block, list, item) || itemName(list, item)}</div>
                   <div class="t2">
-                    {new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {doneTime(c)}
                     {c.note && ` · 📝 ${c.note}`}
                   </div>
                 </div>

@@ -77,3 +77,12 @@ describe('usage tasks on one item', () => {
     expect(countStatus(oil.schedule as CountSchedule, item.tasks[oil.id])).toEqual({ used: 0, left: 10000 });
   });
 });
+
+describe('done on an earlier day', () => {
+  it('logs it on that day and counts the next one from it', () => {
+    const { d, item, b } = setup({ mode: 'after', every: 1, unit: 'week' });
+    const c = completeTask(d, item.id, b.id, 'done', new Date('2026-12-08T12:00:00'));
+    expect(item.tasks[b.id].nextDue).toBe('2026-12-15');
+    expect(c.at.slice(0, 10)).toBe('2026-12-08');
+  });
+});

@@ -93,6 +93,8 @@ export interface Item {
 }
 
 export interface Completion {
+  /** Logged afterwards for an earlier day, so the time of day isn't known. */
+  noTime?: boolean;
   id: string;
   itemId: string;
   blockId: string;
@@ -118,6 +120,8 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Holiday mode: no reminders before this day. */
   vacationUntil?: Day | null;
+  /** When a backup was last saved from this phone. */
+  lastBackupAt?: number;
   lastSyncAt?: number;
   lastSyncError?: string;
 }
