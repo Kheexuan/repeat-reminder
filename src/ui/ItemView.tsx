@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { addToDay, formatDay, toDay, today } from '../core/dates';
 import {
   allTasks, deleteCompletion, deleteItem, duplicateItem, getItem, getList, historyFor, itemName, logItemReading, moveItemBlock, removeItemBlock, setArchived, setCompletionNote,
-  setNextDue, setNextReading, setPaused, setTaskSchedule, setTaskTimes, taskTimes, updateItemBlock, type TaskRef,
+  setNextDue, setNextReading, setPaused, setTaskSchedule, setTaskTimes, slotTimes, taskTimes, updateItemBlock, type TaskRef,
 } from '../core/ops';
 import { describeSchedule, formatCount, latestReading, usageRate } from '../core/schedule';
 import { ITEM_EMOJIS } from '../core/templates';
@@ -266,7 +266,7 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
 
 /** "Twice a day", "Every 3 days · twice that day", or the plain schedule. */
 function scheduleText(r: TaskRef): string {
-  const n = (r.task.times ?? r.block.times ?? []).length;
+  const n = slotTimes(r.block, r.task).length;
   const s = r.schedule;
   const base = describeSchedule(s, today());
   if (n < 2) return base;

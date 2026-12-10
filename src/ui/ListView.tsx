@@ -5,7 +5,7 @@ import { itemWordFor } from '../core/templates';
 import type { Item, List } from '../core/types';
 import { update, useData } from '../store/store';
 import { AddItemForm } from './fields';
-import { Avatar, colorVars, Empty, quickDone, TaskMenu, TaskStatus, Tick, urgency } from './parts';
+import { Avatar, bySoonest, colorVars, Empty, quickDone, TaskMenu, TaskStatus, Tick, urgency } from './parts';
 import { back, canGoBack, go } from './router';
 import { toast } from './toast';
 
@@ -69,11 +69,13 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
     .map((item) => {
       const mine = tasks.filter((r) => r.item.id === item.id);
       const active = mine.filter((r) => !r.task.paused && (r.task.nextDue || r.schedule.mode === 'count'));
-      const top = [...active].sort((a, b) => urgency(b, t) - urgency(a, t))[0];
+      // The card shows whichever task comes up first.
+      const top = [...active].sort(bySoonest(t))[0];
       return { item, mine, top };
     })
     .sort((a, b) => {
-      return (b.top ? urgency(b.top, t) : -2) - (a.top ? urgency(a.top, t) : -2) || itemName(list, a.item).localeCompare(itemName(list, b.item));
+      if (a.top && b.top) return bySoonest(t)(a.top, b.top) || itemName(list, a.item).localeCompare(itemName(list, b.item));
+      return (a.top ? 0 : 1) - (b.top ? 0 : 1) || itemName(list, a.item).localeCompare(itemName(list, b.item));
     });
   // Everything due now that can be done in one tap (not count tasks: those need a reading).
   const dueNow = tasks.filter((r) => !r.item.archived && !r.task.paused && r.schedule.mode !== 'count' && r.task.nextDue && r.task.nextDue <= t);

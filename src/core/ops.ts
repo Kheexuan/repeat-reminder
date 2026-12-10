@@ -66,8 +66,18 @@ export function taskTime(d: AppData, block: RepeatBlock, task: TaskState): strin
 
 /** Every reminder time on the due day, earliest first (one, unless it's done several times a day). */
 export function taskTimes(d: AppData, block: RepeatBlock, task: TaskState): string[] {
-  const many = task.times ?? block.times;
-  return many && many.length > 1 ? [...many].sort() : [taskTime(d, block, task)];
+  const many = slotTimes(block, task);
+  return many.length ? many : [taskTime(d, block, task)];
+}
+
+/**
+ * The times when a task is done several times on its day, earliest first; empty when it's once.
+ * The item's own choice wins over the block's, including a choice of just one time.
+ */
+export function slotTimes(block: RepeatBlock, task: TaskState): string[] {
+  const own = task.times?.length ? task.times : task.time ? [task.time] : undefined;
+  const many = own ?? block.times ?? [];
+  return many.length > 1 ? [...many].sort() : [];
 }
 
 /** Sets one item's times for a task; one time works like "Remind at". */
@@ -106,7 +116,9 @@ export function reconcileTask(schedule: Schedule, task: TaskState, todayDay: Day
     const fresh = initialTask(schedule, todayDay, task.periodStart);
     t.nextDue = fresh.nextDue;
   } else if (schedule.mode === 'fixed') {
-    t.nextDue = fixedOnOrAfter(schedule, todayDay);
+    // Already done today: the new pattern starts tomorrow, not all over again today.
+    const doneToday = !!task.lastDone && toDay(new Date(task.lastDone)) === todayDay && !!task.nextDue && task.nextDue > todayDay;
+    t.nextDue = fixedOnOrAfter(schedule, doneToday ? addToDay(todayDay, 1, 'day') : todayDay);
   } else if (schedule.mode === 'once') {
     t.nextDue = onceActDay(schedule);
   } else {
@@ -161,7 +173,7 @@ export function duplicateItem(d: AppData, itemId: string, now = new Date()): Ite
     const t = src.tasks[b.id];
     const s = t?.schedule ?? b.schedule;
     const last = t?.readings?.length ? t.readings[t.readings.length - 1].value : undefined;
-    tasks[b.id] = { ...initialTask(s, toDay(now), undefined, s.mode === 'count' ? last : undefined), ...(t?.schedule ? { schedule: structuredClone(t.schedule) } : {}), ...(t?.time ? { time: t.time } : {}) };
+    tasks[b.id] = { ...initialTask(s, toDay(now), undefined, s.mode === 'count' ? last : undefined), ...(t?.schedule ? { schedule: structuredClone(t.schedule) } : {}), ...(t?.time ? { time: t.time } : {}), ...(t?.times ? { times: [...t.times] } : {}) };
   }
   const item: Item = { id: uid(), listId: src.listId, emoji: src.emoji, blocks: structuredClone(src.blocks), values, tasks, createdAt: now.toISOString() };
   d.items.splice(d.items.indexOf(src) + 1, 0, item);
@@ -179,7 +191,7 @@ export function setArchived(d: AppData, itemId: string, archived: boolean, now =
       const t = item.tasks[b.id];
       if (!t || t.paused) continue;
       const s = effectiveSchedule(b, t);
-      if (s.mode === 'after' || s.mode === 'fixed') item.tasks[b.id] = { ...t, ...initialTask(s, toDay(now)), snoozedUntil: undefined };
+      if (s.mode === 'after' || s.mode === 'fixed') item.tasks[b.id] = { ...t, ...initialTask(s, toDay(now)), snoozedUntil: undefined, doneSlots: undefined };
     }
   }
 }
@@ -198,8 +210,11 @@ export function starterBlocks(d: AppData, listId: string): Block[] {
     const s = structuredClone(t ? effectiveSchedule(c, t) : c.schedule);
     if (s.mode === 'once') delete s.date;
     c.schedule = s;
-    if (t?.time) c.time = t.time;
-    if (t?.times) c.times = [...t.times];
+    // The item's own times replace the block's, including going back to just one.
+    if (t?.times?.length || t?.time) {
+      c.time = t.time ?? t.times![0];
+      c.times = t.times && t.times.length > 1 ? [...t.times] : undefined;
+    }
     return c;
   });
 }
@@ -331,15 +346,21 @@ export function logItemReading(d: AppData, itemId: string, unit: string, value: 
 
 /** Marks a task done (or skipped). Returns the completion, which can be undone. */
 export function completeTask(d: AppData, itemId: string, blockId: string, kind: 'done' | 'skip' = 'done', now = new Date(), extra: { note?: string; reading?: number } = {}): Completion {
-  const { item, block, task } = findTask(d, itemId, blockId);
+  const { item, block, task: before } = findTask(d, itemId, blockId);
   const todayDay = toDay(now);
-  const schedule = effectiveSchedule(block, task);
-  const prev = structuredClone(task);
+  const schedule = effectiveSchedule(block, before);
+  const prev = structuredClone(before);
   // Several times a day: stay due until the last one that day is done.
-  const slots = taskTimes(d, block, task).length;
+  const slots = taskTimes(d, block, before).length;
+  let task = before;
+  // Overdue from an earlier day, and today is a day for it too: the missed times are gone, today starts fresh.
+  if (slots > 1 && before.nextDue && before.nextDue < todayDay) {
+    const dueToday = schedule.mode === 'after' || (schedule.mode === 'fixed' && fixedOnOrAfter(schedule, todayDay) === todayDay);
+    if (dueToday) task = { ...before, nextDue: todayDay, doneSlots: 0 };
+  }
   if (slots > 1 && task.nextDue && schedule.mode !== 'count' && (task.doneSlots ?? 0) + 1 < slots) {
     item.tasks[blockId] = { ...task, doneSlots: (task.doneSlots ?? 0) + 1, snoozedUntil: undefined, ...(kind === 'done' ? { lastDone: now.toISOString() } : {}) };
-    const c: Completion = { id: uid(), itemId, blockId, at: now.toISOString(), kind, dueWas: task.nextDue, prev };
+    const c: Completion = { id: uid(), itemId, blockId, at: now.toISOString(), kind, dueWas: before.nextDue, prev };
     if (extra.note?.trim()) c.note = extra.note.trim();
     d.completions.push(c);
     return c;
@@ -359,7 +380,14 @@ export function completeTask(d: AppData, itemId: string, blockId: string, kind: 
     next.nextDue = predictCountDue(schedule, next, todayDay);
   }
   item.tasks[blockId] = next;
-  const c: Completion = { id: uid(), itemId, blockId, at: now.toISOString(), kind, dueWas: task.nextDue, prev };
+  // One meter per item: a reading given here counts for its other tasks with the same unit.
+  if (schedule.mode === 'count' && extra.reading !== undefined) {
+    for (const b of repeatBlocks(item)) {
+      const s2 = b.id !== blockId && item.tasks[b.id] ? effectiveSchedule(b, item.tasks[b.id]) : null;
+      if (s2?.mode === 'count' && s2.unit === schedule.unit) logReading(d, itemId, b.id, extra.reading, now);
+    }
+  }
+  const c: Completion = { id: uid(), itemId, blockId, at: now.toISOString(), kind, dueWas: before.nextDue, prev };
   if (extra.note?.trim()) c.note = extra.note.trim();
   if (schedule.mode === 'count' && next.doneAt !== undefined) c.reading = next.doneAt;
   d.completions.push(c);
@@ -403,7 +431,7 @@ export function setPaused(d: AppData, itemId: string, blockId: string, paused: b
     const s = effectiveSchedule(block, task);
     if (s.mode === 'count') item.tasks[blockId] = { ...task, paused: false, nextDue: predictCountDue(s, task, toDay(now)) };
     // Resuming starts a fresh cycle from today.
-    else item.tasks[blockId] = { ...task, ...initialTask(s, toDay(now)), paused: false };
+    else item.tasks[blockId] = { ...task, ...initialTask(s, toDay(now)), paused: false, doneSlots: undefined };
   }
 }
 

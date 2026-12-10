@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToDay, formatDay, formatTime, MONTH_NAMES, today, WEEKDAY_SHORT, type Day, type Unit } from '../core/dates';
-import { completeTask, snoozeTask, undoCompletion, type TaskRef } from '../core/ops';
+import { completeTask, getItem, slotTimes, snoozeTask, undoCompletion, type TaskRef } from '../core/ops';
 import { condition, countLabel, countStatus, dueLabel, dueState } from '../core/schedule';
 import { COLORS, type Item, type List, type Schedule } from '../core/types';
 import { at } from '../core/dates';
@@ -61,8 +61,8 @@ export function TaskStatus({ r }: { r: TaskRef }) {
       </>
     );
   }
-  const times = r.task.times ?? r.block.times;
-  const n = times && times.length > 1 ? times.length : 0;
+  const times = slotTimes(r.block, r.task);
+  const n = times.length;
   const done = r.task.doneSlots ?? 0;
   return (
     <>
@@ -70,7 +70,7 @@ export function TaskStatus({ r }: { r: TaskRef }) {
       <WhenLabel nextDue={r.task.nextDue} snoozedUntil={r.task.snoozedUntil} />
       {n > 0 && r.task.nextDue && (
         <div class="t2 slots">
-          {[...times!].sort().map((tm, i) => (
+          {times.map((tm, i) => (
             <span class={i < done && r.task.nextDue! <= t ? 'slot done' : 'slot'}>{i < done && r.task.nextDue! <= t ? '✓ ' : ''}{tm}</span>
           ))}
           {r.task.nextDue <= t && <span class="slot-sum">{done} of {n} done</span>}
@@ -88,6 +88,12 @@ export function timesWord(n: number): string {
 /** How urgent a task is, for sorting (higher = more urgent). */
 export const urgency = (r: TaskRef, t: Day = today()) => (r.task.paused ? -1 : condition(r.task, t, r.schedule) ?? -0.5);
 
+/** Soonest due first; things with no day yet (waiting on a reading) go by how used up they are. */
+export const bySoonest = (t: Day) => (a: TaskRef, b: TaskRef) => {
+  const x = a.task.nextDue ?? '9999', y = b.task.nextDue ?? '9999';
+  return x < y ? -1 : x > y ? 1 : urgency(b, t) - urgency(a, t);
+};
+
 /** One-tap done; count tasks open the item to ask for the reading. */
 export function quickDone(r: TaskRef) {
   if (r.schedule.mode === 'count') go(`/item/${r.item.id}?done=${r.block.id}`);
@@ -98,8 +104,9 @@ export function quickDone(r: TaskRef) {
 export function markDone(ref: TaskRef, kind: 'done' | 'skip' = 'done', extra?: { note?: string; reading?: number }) {
   const c = update((d) => completeTask(d, ref.item.id, ref.block.id, kind, new Date(), extra));
   navigator.vibrate?.(12);
-  const slots = ref.task.times ?? ref.block.times;
-  const left = slots && slots.length > 1 ? slots.length - (ref.task.doneSlots ?? 0) - 1 : 0;
+  // Count what's left from the task as it is now, after this one was ticked.
+  const after = getItem(getData(), ref.item.id)?.tasks[ref.block.id];
+  const left = after?.doneSlots ? slotTimes(ref.block, after).length - after.doneSlots : 0;
   toast(`${kind === 'done' ? 'Done' : 'Skipped'}: ${ref.title}${left > 0 ? ` · ${left} more today` : ''}`, 'Undo', () => update((d) => undoCompletion(d, c.id)));
 }
 

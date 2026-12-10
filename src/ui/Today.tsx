@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { diffDays, formatDay, formatLongToday, toDay, today } from '../core/dates';
 import { allTasks, type TaskRef } from '../core/ops';
-import { pushSupport } from '../notify/push';
+import { pushSupport, serverUrl } from '../notify/push';
 import { update, useData } from '../store/store';
 import { Empty, TaskCard, TaskMenu, urgency } from './parts';
 import { go } from './router';
@@ -53,7 +53,7 @@ export function Today() {
 
   const support = pushSupport();
   // No point asking before there's a reminder server to send them.
-  const showBanner = !hideBanner && !d.settings.notifications && support !== 'unsupported' && support !== 'no-server';
+  const showBanner = !hideBanner && !d.settings.notifications && support !== 'unsupported' && !!serverUrl(d);
 
   return (
     <div class="page">
@@ -162,8 +162,8 @@ export function Today() {
       {later > 0 && (
         <p class="hint" style={{ textAlign: 'center', padding: '8px 22px' }}>
           + {later} more later on.{' '}
-          <button class="link strong" style={{ padding: 0, fontSize: '13px' }} onClick={() => go('/lists')}>
-            See all lists
+          <button class="link strong" style={{ padding: 0, fontSize: '13px' }} onClick={() => go('/calendar')}>
+            See the calendar
           </button>
         </p>
       )}
