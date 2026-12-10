@@ -140,7 +140,7 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
   const addNow = (b: Block) => {
     const r = reading === '' ? undefined : Number(reading);
     update((x) => addItemBlock(x, item.id, b, new Date(), b.type === 'repeat' ? { nextDue: next, reading: r } : {}));
-    toast(`Added ${b.label || 'block'}`);
+    toast(b.type === 'repeat' && !draft ? `Added ${b.label} · tap it to change` : `Added ${b.label || 'block'}`);
     onClose();
   };
   const save = () => {
@@ -155,11 +155,18 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
       {!draft ? (
         <>
           <div class="hint" style={{ padding: '0 22px 8px' }}>
-            Tasks for {list.name} · they repeat and remind you
+            Tasks for {list.name} · one tap to add, tap it later to change
           </div>
           <div class="menu" style={{ marginBottom: '14px' }}>
             {tasks.slice(0, 12).map((s) => (
-              <button key={s.label} onClick={() => setDraft({ ...structuredClone(s), id: uid() } as Block)}>
+              <button
+                key={s.label}
+                onClick={() => {
+                  const b = { ...structuredClone(s), id: uid() } as RepeatBlock;
+                  if (b.schedule.mode === 'after' || b.schedule.mode === 'fixed') addNow(b);
+                  else setDraft(b);
+                }}
+              >
                 <span class="emo">{s.emoji ?? '🔁'}</span>
                 <span>
                   {s.label}

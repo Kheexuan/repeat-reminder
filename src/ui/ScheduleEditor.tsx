@@ -51,7 +51,7 @@ const COUNT_UNITS = ['km', 'miles', 'hours', 'uses', 'pages'];
 const UNIT_OPTS: Opt<Unit>[] = [['day', 'days'], ['week', 'weeks'], ['month', 'months'], ['year', 'years']];
 
 const MODES: { mode: Schedule['mode']; emoji: string; name: string; hint: string }[] = [
-  { mode: 'after', emoji: '🔁', name: 'After each time', hint: 'Every 7 days, counted from when you last did it' },
+  { mode: 'after', emoji: '🔁', name: 'After each time', hint: 'Every 3 days, every 2 weeks — the clock restarts when you do it' },
   { mode: 'fixed', emoji: '📆', name: 'On set days', hint: 'Every day, every Monday, the 1st of each month, every 5 May' },
   { mode: 'once', emoji: '📌', name: 'Once, on a date', hint: 'A renewal, an expiry, an appointment' },
   { mode: 'count', emoji: '📏', name: 'By usage', hint: 'Every 5,000 km or 300 hours, from readings you log' },
@@ -79,13 +79,15 @@ export function ScheduleEditor({ value, onChange, allowOnceDate = true, verb }: 
   return (
     <div class="sched">
       {value.mode === 'after' && (() => {
-        const preset = AFTER_PRESETS.some(([n, u]) => n === value.every && u === value.unit);
+        // 7 days is the same as the "1 week" chip.
+        const [ev, eu]: [number, Unit] = value.unit === 'day' && value.every % 7 === 0 && AFTER_PRESETS.some(([n, u]) => u === 'week' && n === value.every / 7) ? [value.every / 7, 'week'] : [value.every, value.unit];
+        const preset = AFTER_PRESETS.some(([n, u]) => n === ev && u === eu);
         const showCustom = customAfter || !preset;
         return (
           <>
             <h4 class="mini">{v} every</h4>
             <Chips
-              value={showCustom ? 'other' : `${value.every}-${value.unit}`}
+              value={showCustom ? 'other' : `${ev}-${eu}`}
               options={[...AFTER_PRESETS.map(([n, u]) => [`${n}-${u}`, plural(n, u)] as Opt<string>), ['other', 'Other…']]}
               onChange={(k) => {
                 if (k === 'other') return setCustomAfter(true);
@@ -102,7 +104,7 @@ export function ScheduleEditor({ value, onChange, allowOnceDate = true, verb }: 
                 <Chips value={value.unit} options={UNIT_OPTS} onChange={(u) => onChange({ ...value, unit: u })} />
               </div>
             )}
-            <div class="hint">Counts from the last time you do it, so doing it late or early moves the next one.</div>
+            <div class="hint">The next one is counted from when you tick it off, so doing it late or early moves it along.</div>
           </>
         );
       })()}
@@ -319,7 +321,7 @@ export function NextPicker({ value, auto, onChange }: { value?: Day; auto?: Day;
   const current = picking ? 'pick' : value === undefined ? 'auto' : days.includes(value) && value !== auto ? value : value === auto ? 'auto' : 'pick';
   return (
     <div>
-      <h4 class="mini">Next one</h4>
+      <h4 class="mini">Next one{(value ?? auto) ? ` · ${(value ?? auto) === t ? 'today' : formatDay((value ?? auto)!, t)}` : ''}</h4>
       <Chips
         value={current}
         options={opts}

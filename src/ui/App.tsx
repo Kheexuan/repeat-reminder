@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
+import { getItem, getList, itemName } from '../core/ops';
 import { useData } from '../store/store';
 import { ListSettings } from './ListSettings';
 import { Calendar } from './Calendar';
@@ -28,11 +29,25 @@ function useTheme(theme: 'system' | 'light' | 'dark') {
 }
 
 /** The + button: add to a list, or make a new one. */
-function AddSheet({ open, onClose, currentListId }: { open: boolean; onClose: () => void; currentListId?: string }) {
+function AddSheet({ open, onClose, currentListId, itemId }: { open: boolean; onClose: () => void; currentListId?: string; itemId?: string }) {
   const d = useData();
+  const item = itemId ? getItem(d, itemId) : undefined;
+  const itemList = item && getList(d, item.listId);
+  if (itemList) currentListId = itemList.id;
   const lists = [...d.lists].sort((a, b) => (a.id === currentListId ? -1 : b.id === currentListId ? 1 : a.order - b.order));
   return (
     <Sheet open={open} onClose={onClose} title="Add">
+      {item && itemList && (
+        <div class="menu" style={{ marginBottom: '14px' }}>
+          <button onClick={() => (onClose(), go(`/item/${item.id}?addblock=1&t=${Date.now()}`))}>
+            <span class="emo">🧩</span>
+            <span>
+              A block to {itemName(itemList, item)}
+              <small>A task like watering, or a note, photo…</small>
+            </span>
+          </button>
+        </div>
+      )}
       {lists.length > 0 && (
         <>
           <div class="hint" style={{ padding: '0 22px 8px' }}>
@@ -96,7 +111,7 @@ export function App() {
   if (p0 === 'lists') page = <Lists />;
   else if (p0 === 'list' && p1 && p2 === 'edit') (page = <ListSettings id={p1} isNew={route.query.has('new')} />), (tab = 'lists');
   else if (p0 === 'list' && p1) (page = <ListView key={p1 + (route.query.get('t') ?? '')} id={p1} openAdd={route.query.has('add')} />), (tab = 'lists');
-  else if (p0 === 'item' && p1) (page = <ItemView key={p1} id={p1} doneBlock={route.query.get('done')} />), (tab = '');
+  else if (p0 === 'item' && p1) (page = <ItemView key={p1 + (route.query.get('t') ?? '')} id={p1} doneBlock={route.query.get('done')} openAdd={route.query.has('addblock')} />), (tab = '');
   else if (p0 === 'new') page = <NewList />;
   else if (p0 === 'settings') page = <Settings />;
   else if (p0 === 'calendar') page = <Calendar />;
@@ -123,7 +138,7 @@ export function App() {
           <span class="ic">⚙️</span>Me
         </button>
       </nav>
-      <AddSheet open={adding} onClose={() => setAdding(false)} currentListId={p0 === 'list' ? p1 : undefined} />
+      <AddSheet open={adding} onClose={() => setAdding(false)} currentListId={p0 === 'list' ? p1 : undefined} itemId={p0 === 'item' ? p1 : undefined} />
       <Toast />
     </div>
   );

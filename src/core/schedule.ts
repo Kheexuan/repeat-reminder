@@ -184,7 +184,11 @@ const unitWord = (n: number, u: Unit) => (n === 1 ? `1 ${u}` : `${n} ${u}s`);
 export function describeSchedule(s: Schedule, ref?: Day): string {
   switch (s.mode) {
     case 'after':
-      return s.every === 1 ? `Every ${s.unit}` : `Every ${s.every} ${s.unit}s`;
+    {
+      // 7 days reads as a week, 14 days as 2 weeks.
+      const [n, u] = s.unit === 'day' && s.every % 7 === 0 ? [s.every / 7, 'week'] : [s.every, s.unit];
+      return n === 1 ? `Every ${u}` : `Every ${n} ${u}s`;
+    }
     case 'count':
       return `Every ${formatCount(s.every, s.unit)}`;
     case 'fixed':

@@ -21,11 +21,11 @@ export interface Template {
 export const TEMPLATES: Template[] = [
   {
     key: 'plants', name: 'My Plants', emoji: '🌱', color: 'green', itemWord: 'plant',
-    blurb: 'Watering and feeding, counted from when you last did it',
+    blurb: 'Watering, feeding, misting — as often as each plant needs',
     blocks: [
       { type: 'text', label: 'Name', title: true },
       { type: 'photo', label: 'Photo' },
-      { type: 'repeat', label: 'Water', emoji: '💧', schedule: { mode: 'after', every: 7, unit: 'day' } },
+      { type: 'repeat', label: 'Water', emoji: '💧', schedule: { mode: 'after', every: 1, unit: 'week' } },
       { type: 'repeat', label: 'Fertilize', emoji: '🧪', schedule: { mode: 'after', every: 1, unit: 'month' } },
       { type: 'choice', label: 'Sunlight', options: ['Low', 'Medium', 'Bright'] },
     ],
@@ -137,7 +137,7 @@ const km = (label: string, emoji: string, every: number): Suggestion => ({ type:
 
 /** Tasks offered under "Add block", by kind of list. */
 export const TASK_SUGGESTIONS: Record<string, Suggestion[]> = {
-  plants: [after('Water', '💧', 7, 'day'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Wipe leaves', '🧽', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 18, 'month')],
+  plants: [after('Water', '💧', 1, 'week'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Wipe leaves', '🧽', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 18, 'month')],
   pets: [daily('Feed', '🍽️'), daily('Fresh water', '💧'), daily('Walk', '🦮'), after('Brush teeth', '🦷', 1, 'week'), after('Clean bed or cage', '🧹', 1, 'week'), monthly('Flea medicine', '💊'), after('Worming', '💊', 3, 'month'), after('Bath', '🛁', 1, 'month'), after('Nail trim', '💅', 1, 'month'), after('Grooming', '✂️', 6, 'week'), after('Vet check-up', '🩺', 1, 'year'), after('Vaccination', '💉', 1, 'year')],
   home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Mop floors', '🪣', 1, 'week'), after('Clean bathroom', '🚿', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month'), after('Change toothbrush', '🪥', 3, 'month'), after('Test smoke alarm', '🔔', 1, 'month')],
   car: [km('Oil change', '🛢️', 10000), km('Tyre rotation', '🛞', 10000), km('Air filter', '🌀', 20000), km('Brake check', '🛑', 20000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Battery check', '🔋', 6, 'month'), after('Wiper blades', '🌧️', 1, 'year'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍'), once('Licence renewal', '🪪')],

@@ -137,11 +137,23 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
   const d = useData();
   const t = today();
   const [icons, setIcons] = useState(false);
-  useEffect(() => setIcons(false), [r?.key]);
+  const [part, setPart] = useState<null | 'often' | 'times' | 'name'>(null);
+  useEffect(() => (setIcons(false), setPart(null)), [r?.key]);
   if (!r) return <Sheet open={false} onClose={onClose} children={null} />;
   const isCount = r.schedule.mode === 'count';
+  const isOnce = r.schedule.mode === 'once';
   const canAct = !r.task.paused && (r.task.nextDue || isCount);
   const setBlock = (patch: Partial<RepeatBlock>) => update((x) => updateItemBlock(x, r.item.id, { ...r.block, ...patch }));
+  const times = taskTimes(d, r.block, r.task);
+  const toggle = (p: 'often' | 'times' | 'name') => setPart(part === p ? null : p);
+  // A row that opens its settings underneath.
+  const Row = ({ p, label, value }: { p: 'often' | 'times' | 'name'; label: string; value: string }) => (
+    <button type="button" class={`field setrow${part === p ? ' open' : ''}`} onClick={() => toggle(p)}>
+      <span class="lbl">{label}</span>
+      <span class="val">{value}</span>
+      <span class="chev">{part === p ? '▾' : '›'}</span>
+    </button>
+  );
   return (
     <Sheet open onClose={onClose} title={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`}>
       {canAct && (
@@ -170,21 +182,12 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
         </div>
       )}
       <div style={{ padding: '0 16px' }}>
-        <div class="field">
-          <button type="button" class="emo-btn" aria-label="Change icon" onClick={() => setIcons(!icons)}>
-            {r.block.emoji ?? '🔁'}
-          </button>
-          <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
-        </div>
-        {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
-
-        <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
-        {r.schedule.mode === 'once' && (
+        {isOnce && (
           <div class="field">
             <span class="lbl">Date</span>
             <input
               type="date"
-              value={r.schedule.date ?? ''}
+              value={r.schedule.mode === 'once' ? r.schedule.date ?? '' : ''}
               onInput={(e) => {
                 const v = (e.target as HTMLInputElement).value;
                 const s0 = r.schedule.mode === 'once' ? r.schedule : null;
@@ -193,18 +196,43 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
             />
           </div>
         )}
-        {r.task.nextDue && !isCount && r.schedule.mode !== 'once' && (
+        {r.task.nextDue && !isCount && !isOnce && (
           <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
         )}
-        {!isCount && <TimesPicker times={taskTimes(d, r.block, r.task)} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />}
+
+        <h4 class="mini">Settings</h4>
+        <Row p="often" label={isOnce ? 'Heads-up' : 'How often'} value={isOnce ? describeSchedule(r.schedule, t).replace(/^.* · /, '') : scheduleText(r)} />
+        {part === 'often' && (
+          <div class="setpanel">
+            <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
+          </div>
+        )}
+        {!isCount && <Row p="times" label={times.length > 1 ? 'Times' : 'Time'} value={times.join(' · ')} />}
+        {part === 'times' && (
+          <div class="setpanel">
+            <TimesPicker times={times} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />
+          </div>
+        )}
+        <Row p="name" label="Name and icon" value={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`} />
+        {part === 'name' && (
+          <div class="setpanel">
+            <div class="field">
+              <button type="button" class="emo-btn" aria-label="Change icon" onClick={() => setIcons(!icons)}>
+                {r.block.emoji ?? '🔁'}
+              </button>
+              <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
+            </div>
+            {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
+          </div>
+        )}
         <div class="field">
           <span class="lbl">Reminders</span>
+          <span style={{ flex: 1 }} />
           <Seg value={r.task.paused ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Paused']]} onChange={(v) => update((x) => setPaused(x, r.item.id, r.block.id, v === 'off'))} />
         </div>
-        <div class="hint">{describeSchedule(r.schedule, t)}{r.task.nextDue && !r.task.paused ? ` · next ${formatDay(r.task.nextDue, t)}` : ''}</div>
         <button
-          class="btn danger block"
-          style={{ marginTop: '10px' }}
+          class="link danger-link"
+          style={{ display: 'block', margin: '6px auto 0' }}
           onClick={() => {
             if (!confirm(`Remove "${r.block.label || 'this task'}" from ${itemName(r.list, r.item)}? Its history goes too.`)) return;
             update((x) => removeItemBlock(x, r.item.id, r.block.id));
@@ -319,11 +347,11 @@ function HistoryList({ itemId, name, onPick }: { itemId: string; name: string; o
   );
 }
 
-export function ItemView({ id, doneBlock }: { id: string; doneBlock?: string | null }) {
+export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: string | null; openAdd?: boolean }) {
   const d = useData();
   const item = getItem(d, id);
   const list = item && getList(d, item.listId);
-  const [sheet, setSheet] = useState<null | 'menu' | 'icon' | 'add' | 'rename'>(null);
+  const [sheet, setSheet] = useState<null | 'menu' | 'icon' | 'add' | 'rename'>(openAdd ? 'add' : null);
   const [open, setOpen] = useState<string | null>(null); // task sheet, by block id
   const [doneFor, setDoneFor] = useState<string | null>(doneBlock ?? null);
   const [snoozeFor, setSnoozeFor] = useState<string | null>(null);
@@ -332,7 +360,7 @@ export function ItemView({ id, doneBlock }: { id: string; doneBlock?: string | n
   const [newName, setNewName] = useState('');
   // Clear ?done= so going back and forth doesn't reopen the sheet.
   useEffect(() => {
-    if (doneBlock) history.replaceState(null, '', `#/item/${id}`);
+    if (doneBlock || openAdd) history.replaceState(null, '', `#/item/${id}`);
   }, []);
   if (!item || !list)
     return (

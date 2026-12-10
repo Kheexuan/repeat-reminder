@@ -36,7 +36,7 @@ export function NewList() {
                 .filter((b) => b.type === 'repeat')
                 .map((b) => (
                   <span class="chip">
-                    {b.type === 'repeat' && `${b.emoji ?? '🔁'} ${b.label || 'Repeat'}: ${describeSchedule(b.schedule).replace(/ · .*/, '')}`}
+                    {b.type === 'repeat' && `${b.emoji ?? '🔁'} ${b.label ? `${b.label}: ` : ''}${describeSchedule(b.schedule).replace(/ · .*/, '')}`}
                   </span>
                 ))}
               {t.blocks
