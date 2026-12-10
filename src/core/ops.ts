@@ -2,7 +2,7 @@
 import { addToDay, maxDay, toDay, type Day } from './dates';
 import type { PlanTask } from './reminders';
 import { effectiveSchedule, fixedOnOrAfter, initialTask, nextAfterDone, onceActDay, predictCountDue } from './schedule';
-import { uid } from './templates';
+import { guessKind, uid } from './templates';
 import type { AppData, Block, Completion, Item, List, RepeatBlock, Schedule, Settings, TaskState } from './types';
 
 export const DEFAULT_SETTINGS: Omit<Settings, 'deviceId'> = {
@@ -188,6 +188,7 @@ export function starterBlocks(d: AppData, listId: string): Block[] {
 
 /** Old data kept blocks on the list only: give each item its own copy (same ids, so history stays attached). */
 export function migrateData(d: AppData): AppData {
+  for (const list of d.lists) list.kind ??= guessKind(list);
   for (const item of d.items) {
     if (Array.isArray(item.blocks)) continue;
     const list = getList(d, item.listId);

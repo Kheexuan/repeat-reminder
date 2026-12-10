@@ -46,6 +46,8 @@ export interface List {
   blocks: Block[];
   /** The text block used as each item's name. */
   titleBlockId: string;
+  /** Which template it came from ('plants', 'car'…), for block suggestions. */
+  kind?: string;
   /** Word for one item, e.g. 'plant' -> '+ Add plant'. */
   itemWord?: string;
   createdAt: string;

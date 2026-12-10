@@ -1,23 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { addItemBlock, starterBlocks } from '../core/ops';
-import { BLOCK_INFO, uid } from '../core/templates';
+import { BLOCK_INFO, TASK_SUGGESTIONS, uid } from '../core/templates';
 import type { Block, BlockType, Item, List, RepeatBlock } from '../core/types';
 import { update, useData } from '../store/store';
 import { ScheduleEditor, Sheet } from './parts';
 
 export const TASK_EMOJIS = ['🔁', '💧', '🧪', '🪴', '✂️', '🌿', '💊', '🩺', '🧽', '🧹', '🛏️', '🧺', '🛢️', '🛞', '📄', '💳', '🦷', '🐾', '🔋', '🗑️', '🚿', '🍽️', '📞', '⭐'];
-
-/** Common tasks offered when adding a block. */
-const COMMON: Omit<RepeatBlock, 'id'>[] = [
-  { type: 'repeat', label: 'Water', emoji: '💧', schedule: { mode: 'after', every: 7, unit: 'day' } },
-  { type: 'repeat', label: 'Fertilize', emoji: '🧪', schedule: { mode: 'after', every: 1, unit: 'month' } },
-  { type: 'repeat', label: 'Repot', emoji: '🪴', schedule: { mode: 'after', every: 1, unit: 'year' } },
-  { type: 'repeat', label: 'Clean', emoji: '🧽', schedule: { mode: 'after', every: 1, unit: 'week' } },
-  { type: 'repeat', label: 'Medicine', emoji: '💊', schedule: { mode: 'fixed', freq: 'daily' } },
-  { type: 'repeat', label: 'Check-up', emoji: '🩺', schedule: { mode: 'after', every: 1, unit: 'year' } },
-  { type: 'repeat', label: 'Pay', emoji: '💳', schedule: { mode: 'fixed', freq: 'monthly', day: 1 } },
-  { type: 'repeat', label: 'Renew', emoji: '📄', schedule: { mode: 'once', warn: 1, warnUnit: 'month' } },
-];
 
 export function newBlock(type: BlockType): Block {
   const id = uid();
@@ -117,7 +105,7 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
   const have = new Set(item.blocks.filter((b) => b.type === 'repeat').map((b) => b.label.trim().toLowerCase()));
   const seen = new Set<string>();
   const suggestions: Omit<RepeatBlock, 'id'>[] = [];
-  const others = [...d.items.filter((i) => i.listId === list.id && i.id !== item.id).flatMap((i) => i.blocks), ...starterBlocks(d, list.id), ...COMMON];
+  const others = [...d.items.filter((i) => i.listId === list.id && i.id !== item.id).flatMap((i) => i.blocks), ...starterBlocks(d, list.id), ...(TASK_SUGGESTIONS[list.kind ?? 'blank'] ?? TASK_SUGGESTIONS.blank)];
   for (const b of others) {
     if (b.type !== 'repeat') continue;
     const k = b.label.trim().toLowerCase();
@@ -144,7 +132,7 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
             Tasks that repeat and remind you
           </div>
           <div class="menu" style={{ marginBottom: '14px' }}>
-            {suggestions.slice(0, 8).map((s) => (
+            {suggestions.slice(0, 10).map((s) => (
               <button key={s.label} onClick={() => start({ ...structuredClone(s), id: uid() } as Block)}>
                 <span class="emo">{s.emoji ?? '🔁'}</span>
                 {s.label}

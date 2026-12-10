@@ -1,4 +1,4 @@
-import type { Block, ColorKey, List } from './types';
+import type { Block, ColorKey, List, RepeatBlock } from './types';
 
 export const uid = (): string =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -100,7 +100,7 @@ export function listFromTemplate(t: Template, order: number): List {
     return b;
   });
   return {
-    id: uid(), name: t.name, emoji: t.emoji, color: t.color, blocks, titleBlockId, itemWord: t.itemWord,
+    id: uid(), name: t.name, emoji: t.emoji, color: t.color, blocks, titleBlockId, itemWord: t.itemWord, kind: t.key,
     createdAt: new Date().toISOString(), order,
   };
 }
@@ -121,3 +121,27 @@ export const BLOCK_INFO: Record<Block['type'], { emoji: string; name: string; hi
 
 export const LIST_EMOJIS = ['🌱', '🪴', '🌵', '🐶', '🐱', '🐟', '🏠', '🧹', '🛏️', '🚗', '🚲', '💊', '🧾', '💳', '🛂', '📚', '🏋️', '🦷', '👶', '🎂', '🧺', '🍳', '💻', '📋'];
 export const ITEM_EMOJIS = ['🌿', '🪴', '🌵', '🌱', '🌸', '🌻', '🐶', '🐱', '🐰', '🐟', '🐦', '🛏️', '🧽', '🧺', '🚗', '🛵', '💊', '💳', '🛂', '📄', '🦷', '👓', '🔋', '💧'];
+
+/** Guesses which template an older list came from (lists made before 'kind' existed). */
+export function guessKind(list: List): string {
+  const base = list.name.replace(/s+d+$/, '');
+  return TEMPLATES.find((t) => t.name === base)?.key ?? TEMPLATES.find((t) => t.emoji === list.emoji)?.key ?? 'blank';
+}
+
+type Suggestion = Omit<RepeatBlock, 'id'>;
+const after = (label: string, emoji: string, every: number, unit: 'day' | 'week' | 'month' | 'year'): Suggestion => ({ type: 'repeat', label, emoji, schedule: { mode: 'after', every, unit } });
+const daily = (label: string, emoji: string): Suggestion => ({ type: 'repeat', label, emoji, schedule: { mode: 'fixed', freq: 'daily' } });
+const monthly = (label: string, emoji: string): Suggestion => ({ type: 'repeat', label, emoji, schedule: { mode: 'fixed', freq: 'monthly', day: 1 } });
+const once = (label: string, emoji: string): Suggestion => ({ type: 'repeat', label, emoji, schedule: { mode: 'once', warn: 1, warnUnit: 'month' } });
+const km = (label: string, emoji: string, every: number): Suggestion => ({ type: 'repeat', label, emoji, schedule: { mode: 'count', every, unit: 'km' } });
+
+/** Tasks offered under "Add block", by kind of list. */
+export const TASK_SUGGESTIONS: Record<string, Suggestion[]> = {
+  plants: [after('Water', '💧', 7, 'day'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 1, 'year')],
+  pets: [daily('Feed', '🍽️'), daily('Walk', '🦮'), monthly('Flea medicine', '💊'), after('Worming', '💊', 3, 'month'), after('Bath', '🛁', 1, 'month'), after('Nail trim', '💅', 1, 'month'), after('Grooming', '✂️', 6, 'week'), after('Clean bed or cage', '🧹', 1, 'week'), after('Vet check-up', '🩺', 1, 'year'), after('Vaccination', '💉', 1, 'year')],
+  home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month')],
+  car: [km('Oil change', '🛢️', 5000), km('Tyre rotation', '🛞', 10000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍')],
+  meds: [daily('Take', '💊'), after('Refill', '🏥', 30, 'day'), after('Doctor visit', '🩺', 6, 'month'), once('Prescription renewal', '📄')],
+  bills: [monthly('Pay', '💳'), once('Renew', '📄'), after('Review', '🔍', 1, 'year')],
+  blank: [after('Clean', '🧽', 1, 'week'), after('Check', '👀', 1, 'month'), monthly('Pay', '💳'), once('Renew', '📄'), after('Replace', '🔄', 6, 'month'), after('Check-up', '🩺', 1, 'year')],
+};

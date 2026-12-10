@@ -143,7 +143,7 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
   const time = taskTime(d, r.block, r.task);
   const setBlock = (patch: Partial<RepeatBlock>) => update((x) => updateItemBlock(x, r.item.id, { ...r.block, ...patch }));
   return (
-    <Sheet open onClose={onClose} title={`${r.block.emoji ?? '🔁'} ${r.block.label || 'Task'}`}>
+    <Sheet open onClose={onClose} title={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`}>
       {canAct && (
         <div class="menu" style={{ marginBottom: '14px' }}>
           <button onClick={() => (isCount ? onDoneNote() : (markDone(r), onClose()))}>
@@ -242,7 +242,7 @@ function TaskRow({ r, editing, first, last, onOpen, onDone }: { r: TaskRef; edit
       <div class="head">
         <span class="emo">{r.block.emoji ?? '🔁'}</span>
         <div class="txt" style={{ flex: 1, minWidth: 0 }}>
-          <div class="t1">{r.block.label || 'Task'}</div>
+          <div class="t1">{r.block.label || itemName(r.list, r.item)}</div>
           <div class="t2">{describeSchedule(r.schedule, t)}</div>
         </div>
         {editing ? (
@@ -256,6 +256,11 @@ function TaskRow({ r, editing, first, last, onOpen, onDone }: { r: TaskRef; edit
         )}
       </div>
       <TaskStatus r={r} />
+      {!editing && r.schedule.mode === 'once' && !r.schedule.date && !r.task.paused && (
+        <button class="btn soft block" style={{ marginTop: '10px' }} onClick={(e) => (e.stopPropagation(), onOpen())}>
+          📅 Set the date
+        </button>
+      )}
     </div>
   );
 }
@@ -276,7 +281,7 @@ function BlockTools({ itemId, blockId, label, first, last }: { itemId: string; b
   );
 }
 
-function HistoryList({ itemId, onPick }: { itemId: string; onPick: (c: Completion) => void }) {
+function HistoryList({ itemId, name, onPick }: { itemId: string; name: string; onPick: (c: Completion) => void }) {
   const d = useData();
   const t = today();
   const [all, setAll] = useState(false);
@@ -296,7 +301,7 @@ function HistoryList({ itemId, onPick }: { itemId: string; onPick: (c: Completio
             <span class="txt">
               <b>
                 {c.kind === 'skip' ? 'Skipped ' : ''}
-                {b?.label || 'Task'}
+                {b?.label || name}
               </b>
               {c.reading !== undefined && ` · ${formatCount(c.reading, unit)}`}
               {c.kind === 'done' && c.dueWas && day > c.dueWas && <em> · late</em>}
@@ -453,7 +458,7 @@ export function ItemView({ id, doneBlock }: { id: string; doneBlock?: string | n
       </div>
 
       <h2 class="sec">History</h2>
-      <HistoryList itemId={id} onPick={setNoteFor} />
+      <HistoryList itemId={id} name={name} onPick={setNoteFor} />
 
       <TaskSheet
         r={byBlock(open)}

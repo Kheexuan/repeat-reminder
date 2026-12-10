@@ -24,7 +24,7 @@ export function NewList() {
         </button>
       </div>
       <h1 class="big">New list</h1>
-      <div class="sub">Start from a ready-made list — you can change any block afterwards.</div>
+      <div class="sub">Start from a ready-made list. Each item starts with these blocks, and you can add or remove blocks on each one.</div>
       {TEMPLATES.map((t) => (
         <button class="card tap" style={{ '--c-bg': COLORS[t.color].bg, '--c-dark': COLORS[t.color].dark, width: 'calc(100% - 32px)', border: 0, textAlign: 'left' }} onClick={() => create(t)} key={t.key}>
           <div class="av">{t.emoji}</div>

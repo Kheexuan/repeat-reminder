@@ -100,3 +100,18 @@ describe('blocks per item', () => {
     expect(a.blocks.map((x) => x.label).slice(0, 2)).toEqual(['Water well', 'Photo']);
   });
 });
+
+describe('list kinds', () => {
+  it('new lists remember their template; older lists get a best guess', () => {
+    const { d, list } = setup('car');
+    expect(list.kind).toBe('car');
+    delete list.kind;
+    list.name = 'Car 2';
+    const own = { ...listFromTemplate(TEMPLATES[0], 1), name: 'Garden', emoji: '📋' };
+    delete own.kind;
+    d.lists.push(own);
+    migrateData(d);
+    expect(list.kind).toBe('car');
+    expect(own.kind).toBe('blank');
+  });
+});
