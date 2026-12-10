@@ -33,6 +33,8 @@ export interface RepeatBlock extends BlockBase {
   schedule: Schedule;
   /** Reminder time 'HH:MM'; falls back to the app setting. */
   time?: string;
+  /** Several times on the day it's due (e.g. twice a day: ['08:00', '20:00']). */
+  times?: string[];
   emoji?: string;
 }
 export type Block = TextBlock | PhotoBlock | NumberBlock | ChoiceBlock | DateBlock | NoteBlock | RepeatBlock;
@@ -59,6 +61,10 @@ export interface TaskState {
   schedule?: Schedule;
   /** Per-item override of the reminder time. */
   time?: string;
+  /** Per-item override: several times on the day it's due. */
+  times?: string[];
+  /** How many of the due day's times are already done. */
+  doneSlots?: number;
   /** Next day the task needs doing; null = nothing scheduled (one-off done or no date set). */
   nextDue: Day | null;
   /** Day the current cycle started (last done/skip, or when it was set up). Drives the condition bar. */

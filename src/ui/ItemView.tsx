@@ -2,16 +2,16 @@ import { useEffect, useState } from 'preact/hooks';
 import { addToDay, formatDay, toDay, today } from '../core/dates';
 import {
   allTasks, deleteCompletion, deleteItem, duplicateItem, getItem, getList, historyFor, itemName, logItemReading, moveItemBlock, removeItemBlock, setArchived, setCompletionNote,
-  setNextDue, setPaused, setTaskSchedule, setTaskTime, taskTime, updateItemBlock, type TaskRef,
+  setNextDue, setPaused, setTaskSchedule, setTaskTimes, taskTimes, updateItemBlock, type TaskRef,
 } from '../core/ops';
 import { describeSchedule, formatCount, latestReading, usageRate } from '../core/schedule';
 import { ITEM_EMOJIS } from '../core/templates';
 import type { Block, Completion, RepeatBlock } from '../core/types';
 import { deletePhoto, useData, update } from '../store/store';
 import { AddBlockSheet, EmojiRow } from './AddBlock';
-import { ScheduleEditor } from './ScheduleEditor';
+import { NextPicker, ScheduleEditor, TimesPicker } from './ScheduleEditor';
 import { BlockValueInput } from './fields';
-import { Avatar, colorVars, Empty, markDone, Seg, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
+import { Avatar, colorVars, Empty, markDone, Seg, timesWord, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
 import { back, canGoBack, go, replace } from './router';
 import { toast } from './toast';
 
@@ -141,7 +141,6 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
   if (!r) return <Sheet open={false} onClose={onClose} children={null} />;
   const isCount = r.schedule.mode === 'count';
   const canAct = !r.task.paused && (r.task.nextDue || isCount);
-  const time = taskTime(d, r.block, r.task);
   const setBlock = (patch: Partial<RepeatBlock>) => update((x) => updateItemBlock(x, r.item.id, { ...r.block, ...patch }));
   return (
     <Sheet open onClose={onClose} title={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`}>
@@ -194,25 +193,10 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
             />
           </div>
         )}
-        {!isCount && (
-          <div class="field">
-            <span class="lbl">Remind at</span>
-            <input type="time" value={time} onInput={(e) => update((x) => setTaskTime(x, r.item.id, r.block.id, (e.target as HTMLInputElement).value || undefined))} />
-          </div>
+        {r.task.nextDue && !isCount && r.schedule.mode !== 'once' && (
+          <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
         )}
-        {r.task.nextDue && !isCount && (
-          <div class="field">
-            <span class="lbl">Next time is on</span>
-            <input
-              type="date"
-              value={r.task.nextDue}
-              onInput={(e) => {
-                const v = (e.target as HTMLInputElement).value;
-                if (v) update((x) => setNextDue(x, r.item.id, r.block.id, v));
-              }}
-            />
-          </div>
-        )}
+        {!isCount && <TimesPicker times={taskTimes(d, r.block, r.task)} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />}
         <div class="field">
           <span class="lbl">Reminders</span>
           <Seg value={r.task.paused ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Paused']]} onChange={(v) => update((x) => setPaused(x, r.item.id, r.block.id, v === 'off'))} />
@@ -234,6 +218,17 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
   );
 }
 
+/** "Twice a day", "Every 3 days · twice that day", or the plain schedule. */
+function scheduleText(r: TaskRef): string {
+  const n = (r.task.times ?? r.block.times ?? []).length;
+  const s = r.schedule;
+  const base = describeSchedule(s, today());
+  if (n < 2) return base;
+  const daily = (s.mode === 'fixed' && s.freq === 'daily') || (s.mode === 'after' && s.every === 1 && s.unit === 'day');
+  const w = timesWord(n);
+  return daily ? `${w[0].toUpperCase()}${w.slice(1)} a day` : `${base} · ${w} that day`;
+}
+
 function TaskRow({ r, editing, first, last, onOpen, onDone }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; onOpen: () => void; onDone: () => void }) {
   const t = today();
   const isCount = r.schedule.mode === 'count';
@@ -244,7 +239,7 @@ function TaskRow({ r, editing, first, last, onOpen, onDone }: { r: TaskRef; edit
         <span class="emo">{r.block.emoji ?? '🔁'}</span>
         <div class="txt" style={{ flex: 1, minWidth: 0 }}>
           <div class="t1">{r.block.label || itemName(r.list, r.item)}</div>
-          <div class="t2">{describeSchedule(r.schedule, t)}</div>
+          <div class="t2">{scheduleText(r)}</div>
         </div>
         {editing ? (
           <BlockTools itemId={r.item.id} blockId={r.block.id} label={r.block.label} first={first} last={last} />

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { addToDay, today } from '../core/dates';
+import { today, type Day } from '../core/dates';
 import { addItemBlock, itemName, starterBlocks } from '../core/ops';
-import { describeSchedule } from '../core/schedule';
+import { describeSchedule, initialTask } from '../core/schedule';
 import { BLOCK_INFO, INFO_SUGGESTIONS, TASK_SUGGESTIONS, uid, type InfoSuggestion } from '../core/templates';
 import type { Block, BlockType, Item, List, RepeatBlock } from '../core/types';
 import { update, useData } from '../store/store';
 import { Sheet } from './parts';
-import { Chips, ScheduleEditor } from './ScheduleEditor';
+import { NextPicker, ScheduleEditor, TimesPicker } from './ScheduleEditor';
 import { toast } from './toast';
 
 export const TASK_EMOJIS = ['🔁', '💧', '🧪', '🪴', '✂️', '🌿', '💊', '🩺', '🧽', '🧹', '🛏️', '🧺', '🛢️', '🛞', '📄', '💳', '🦷', '🐾', '🔋', '🗑️', '🚿', '🍽️', '📞', '⭐'];
@@ -103,11 +103,10 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
   const d = useData();
   const [draft, setDraft] = useState<Block | null>(null);
   const [more, setMore] = useState(false);
-  const [last, setLast] = useState<string>('today');
-  const [picked, setPicked] = useState('');
+  const [next, setNext] = useState<Day | undefined>(undefined);
   const [reading, setReading] = useState('');
   useEffect(() => {
-    if (open) (setDraft(null), setMore(false), setLast('today'), setPicked(''), setReading(''));
+    if (open) (setDraft(null), setMore(false), setNext(undefined), setReading(''));
   }, [open]);
   const t = today();
   const kind = list.kind ?? 'blank';
@@ -139,9 +138,8 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
   }
 
   const addNow = (b: Block) => {
-    const lastDone = last === 'never' ? null : last === 'pick' ? picked || undefined : addToDay(t, -Number(last === 'today' ? 0 : last), 'day');
     const r = reading === '' ? undefined : Number(reading);
-    update((x) => addItemBlock(x, item.id, b, new Date(), b.type === 'repeat' ? { lastDone: b.schedule.mode === 'after' ? lastDone : undefined, reading: r } : {}));
+    update((x) => addItemBlock(x, item.id, b, new Date(), b.type === 'repeat' ? { nextDue: next, reading: r } : {}));
     toast(`Added ${b.label || 'block'}`);
     onClose();
   };
@@ -215,34 +213,20 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
       ) : (
         <div style={{ padding: '0 16px' }}>
           <DraftEditor block={draft} onChange={setDraft} />
-          {draft.type === 'repeat' && draft.schedule.mode === 'after' && (
-            <>
-              <h4 class="mini">When was it last done?</h4>
-              <Chips
-                value={last}
-                options={[['today', 'Today'], ['1', 'Yesterday'], ['2', '2 days ago'], ['3', '3 days ago'], ['7', 'A week ago'], ['14', '2 weeks ago'], ['30', 'A month ago'], ['pick', 'Pick a date…'], ['never', 'Not yet']]}
-                onChange={setLast}
-              />
-              {last === 'pick' && (
-                <div class="field">
-                  <span class="lbl">Last done on</span>
-                  <input type="date" max={t} value={picked} onInput={(e) => setPicked((e.target as HTMLInputElement).value)} />
-                </div>
-              )}
-              <div class="hint">{last === 'never' ? "It'll be due today." : 'The next one is counted from then.'}</div>
-            </>
-          )}
           {draft.type === 'repeat' && draft.schedule.mode === 'count' && (
             <div class="field">
               <span class="lbl">Reading now{draft.schedule.unit ? ` (${draft.schedule.unit})` : ''}</span>
               <input type="number" inputMode="decimal" placeholder="e.g. 52,300" value={reading} onInput={(e) => setReading((e.target as HTMLInputElement).value)} />
             </div>
           )}
+          {draft.type === 'repeat' && (draft.schedule.mode === 'after' || draft.schedule.mode === 'fixed') && (
+            <NextPicker value={next} auto={initialTask(draft.schedule, t).nextDue ?? undefined} onChange={setNext} />
+          )}
           {draft.type === 'repeat' && draft.schedule.mode !== 'count' && (
-            <div class="field">
-              <span class="lbl">Remind me at</span>
-              <input type="time" value={draft.time ?? d.settings.reminderTime} onInput={(e) => setDraft({ ...draft, time: (e.target as HTMLInputElement).value || undefined })} />
-            </div>
+            <TimesPicker
+              times={draft.times?.length ? draft.times : [draft.time ?? d.settings.reminderTime]}
+              onChange={(ts) => setDraft({ ...draft, time: ts[0], times: ts.length > 1 ? ts : undefined })}
+            />
           )}
           <div class="row-btns" style={{ padding: 0, marginTop: '8px' }}>
             <button class="btn soft" onClick={() => setDraft(null)}>

@@ -6,6 +6,10 @@ export interface PlanTask {
   title: string; // "Water Basil"
   nextDue: Day;
   time: string; // 'HH:MM'
+  /** Several times on the due day; `time` is the first. */
+  times?: string[];
+  /** How many of the due day's times are done. */
+  doneSlots?: number;
   snoozedUntil?: number;
 }
 
@@ -57,10 +61,15 @@ export function taskReminderTimes(t: PlanTask, o: PlanOptions): number[] {
     const sDay = addToDay(toDay(new Date(t.snoozedUntil)), 1, 'day');
     if (sDay > startDay) startDay = sDay;
   }
+  const slots = t.times?.length ? t.times : [t.time];
   for (let day = startDay; ; ) {
-    const ts = at(day, t.time);
-    if (ts > horizon) break;
-    if (ts > o.now) out.push(ts);
+    // On the due day: each time not done yet. Once overdue: once a day, at the first time.
+    const todays = day === t.nextDue ? slots.slice(t.doneSlots ?? 0) : [slots[0]];
+    if (at(day, slots[0]) > horizon) break;
+    for (const tm of todays) {
+      const ts = at(day, tm);
+      if (ts > o.now && ts <= horizon) out.push(ts);
+    }
     const late = diffDays(t.nextDue, day);
     day = addToDay(day, late < dailyNag ? 1 : 7, 'day');
   }

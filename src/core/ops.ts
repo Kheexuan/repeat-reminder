@@ -64,6 +64,21 @@ export function taskTime(d: AppData, block: RepeatBlock, task: TaskState): strin
   return task.time ?? block.time ?? d.settings.reminderTime;
 }
 
+/** Every reminder time on the due day, earliest first (one, unless it's done several times a day). */
+export function taskTimes(d: AppData, block: RepeatBlock, task: TaskState): string[] {
+  const many = task.times ?? block.times;
+  return many && many.length > 1 ? [...many].sort() : [taskTime(d, block, task)];
+}
+
+/** Sets one item's times for a task; one time works like "Remind at". */
+export function setTaskTimes(d: AppData, itemId: string, blockId: string, times: string[]) {
+  const { item, task } = findTask(d, itemId, blockId);
+  const sorted = [...new Set(times.filter(Boolean))].sort();
+  const next: TaskState = { ...task, time: sorted[0], times: sorted.length > 1 ? sorted : undefined };
+  if ((next.doneSlots ?? 0) >= sorted.length) next.doneSlots = undefined;
+  item.tasks[blockId] = next;
+}
+
 export function onVacation(d: AppData, todayDay: Day): boolean {
   return !!d.settings.vacationUntil && d.settings.vacationUntil > todayDay;
 }
@@ -77,7 +92,9 @@ export function planTasks(d: AppData, todayDay: Day = toDay(new Date())): PlanTa
       key: t.key,
       title: t.title,
       nextDue: hold ? maxDay(t.task.nextDue!, hold) : t.task.nextDue!,
-      time: taskTime(d, t.block, t.task),
+      time: taskTimes(d, t.block, t.task)[0],
+      times: taskTimes(d, t.block, t.task),
+      doneSlots: t.task.doneSlots ?? 0,
       snoozedUntil: hold ? undefined : t.task.snoozedUntil,
     }));
 }
@@ -182,6 +199,7 @@ export function starterBlocks(d: AppData, listId: string): Block[] {
     if (s.mode === 'once') delete s.date;
     c.schedule = s;
     if (t?.time) c.time = t.time;
+    if (t?.times) c.times = [...t.times];
     return c;
   });
 }
@@ -201,7 +219,7 @@ export function migrateData(d: AppData): AppData {
  * Adds a block to one item. For a task: `lastDone` (a day, or null = never, due today) for "after each time",
  * `reading` for "by usage". A one-off date is kept on this item's task, so copies start without it.
  */
-export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date(), opts: { lastDone?: Day | null; reading?: number } = {}) {
+export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date(), opts: { lastDone?: Day | null; reading?: number; nextDue?: Day } = {}) {
   const item = getItem(d, itemId);
   if (!item) return;
   if (block.type !== 'repeat') {
@@ -216,6 +234,7 @@ export function addItemBlock(d: AppData, itemId: string, block: Block, now = new
   const task = initialTask(s, toDay(now), opts.lastDone, opts.reading);
   if (dated) task.schedule = dated;
   if (opts.lastDone) task.lastDone = new Date(opts.lastDone + 'T12:00:00').toISOString();
+  if (opts.nextDue && s.mode !== 'count' && s.mode !== 'once') task.nextDue = opts.nextDue;
   item.tasks[b.id] = task;
 }
 
@@ -315,7 +334,16 @@ export function completeTask(d: AppData, itemId: string, blockId: string, kind: 
   const todayDay = toDay(now);
   const schedule = effectiveSchedule(block, task);
   const prev = structuredClone(task);
-  let next: TaskState = { ...task, nextDue: nextAfterDone(schedule, task, todayDay), periodStart: todayDay, snoozedUntil: undefined };
+  // Several times a day: stay due until the last one that day is done.
+  const slots = taskTimes(d, block, task).length;
+  if (slots > 1 && task.nextDue && schedule.mode !== 'count' && (task.doneSlots ?? 0) + 1 < slots) {
+    item.tasks[blockId] = { ...task, doneSlots: (task.doneSlots ?? 0) + 1, snoozedUntil: undefined, ...(kind === 'done' ? { lastDone: now.toISOString() } : {}) };
+    const c: Completion = { id: uid(), itemId, blockId, at: now.toISOString(), kind, dueWas: task.nextDue, prev };
+    if (extra.note?.trim()) c.note = extra.note.trim();
+    d.completions.push(c);
+    return c;
+  }
+  let next: TaskState = { ...task, nextDue: nextAfterDone(schedule, task, todayDay), periodStart: todayDay, snoozedUntil: undefined, doneSlots: undefined };
   if (kind === 'done') next.lastDone = now.toISOString();
   if (schedule.mode === 'once' && task.schedule?.mode === 'once') {
     // Finished: clear the date so the next one can be set.
@@ -394,7 +422,7 @@ export function setTaskTime(d: AppData, itemId: string, blockId: string, time: s
 export function setNextDue(d: AppData, itemId: string, blockId: string, day: Day, now = new Date()) {
   const { item, task } = findTask(d, itemId, blockId);
   const todayDay = toDay(now);
-  item.tasks[blockId] = { ...task, nextDue: day, periodStart: day < todayDay ? day : task.periodStart > day ? todayDay : task.periodStart, snoozedUntil: undefined };
+  item.tasks[blockId] = { ...task, nextDue: day, periodStart: day < todayDay ? day : task.periodStart > day ? todayDay : task.periodStart, snoozedUntil: undefined, doneSlots: undefined };
 }
 
 export function historyFor(d: AppData, itemId: string, blockId?: string): Completion[] {

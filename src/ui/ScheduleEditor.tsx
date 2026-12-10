@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { MONTH_NAMES, ordinal, today, WEEKDAY_SHORT, type Unit } from '../core/dates';
+import { addToDay, formatDay, MONTH_NAMES, ordinal, today, WEEKDAY_SHORT, type Day, type Unit } from '../core/dates';
 import { describeSchedule } from '../core/schedule';
 import type { Schedule } from '../core/types';
 
@@ -258,6 +258,81 @@ export function ScheduleEditor({ value, onChange, allowOnceDate = true, verb }: 
               </span>
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+const TIME_DEFAULTS: Record<number, string[]> = {
+  2: ['08:00', '20:00'],
+  3: ['08:00', '14:00', '20:00'],
+  4: ['08:00', '12:00', '16:00', '20:00'],
+  5: ['08:00', '11:00', '14:00', '17:00', '20:00'],
+  6: ['07:00', '10:00', '13:00', '16:00', '19:00', '22:00'],
+};
+
+/** How many times on the day, and at what times. One time works like "Remind me at". */
+export function TimesPicker({ times, onChange }: { times: string[]; onChange: (t: string[]) => void }) {
+  const n = times.length;
+  return (
+    <div>
+      <h4 class="mini">How many times that day</h4>
+      <Chips
+        value={n}
+        options={[[1, 'Once'], [2, 'Twice'], [3, '3 times'], [4, '4 times'], [5, '5 times'], [6, '6 times']]}
+        onChange={(k) => onChange(k === 1 ? [times[0]] : TIME_DEFAULTS[k])}
+      />
+      <div class="times">
+        {times.map((tm, i) => (
+          <div class="field" key={i}>
+            <span class="lbl">{n === 1 ? 'Remind me at' : `${ordinalWord(i)} time`}</span>
+            <input
+              type="time"
+              value={tm}
+              onInput={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                if (!v) return;
+                const next = [...times];
+                next[i] = v;
+                onChange(next);
+              }}
+            />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+const ordinalWord = (i: number) => ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'][i] ?? `${i + 1}th`;
+
+/** When the next one is: as planned, or a quick pick, or any date. */
+export function NextPicker({ value, auto, onChange }: { value?: Day; auto?: Day; onChange: (d: Day | undefined) => void }) {
+  const t = today();
+  const [picking, setPicking] = useState(false);
+  const quick: [number, string][] = [[0, 'Today'], [1, 'Tomorrow'], [2, 'In 2 days'], [3, 'In 3 days'], [7, 'In a week'], [14, 'In 2 weeks']];
+  const days = quick.map(([n]) => addToDay(t, n, 'day'));
+  const opts: Opt<string>[] = [];
+  if (auto) opts.push(['auto', `As planned · ${auto === t ? 'today' : formatDay(auto, t)}`]);
+  quick.forEach(([, l], i) => opts.push([days[i], l]));
+  opts.push(['pick', value && !days.includes(value) && value !== auto ? formatDay(value, t) : 'Pick a date…']);
+  const current = picking ? 'pick' : value === undefined ? 'auto' : days.includes(value) && value !== auto ? value : value === auto ? 'auto' : 'pick';
+  return (
+    <div>
+      <h4 class="mini">Next one</h4>
+      <Chips
+        value={current}
+        options={opts}
+        onChange={(k) => {
+          if (k === 'pick') return setPicking(true);
+          setPicking(false);
+          onChange(k === 'auto' ? undefined : k);
+        }}
+      />
+      {(picking || current === 'pick') && (
+        <div class="field">
+          <span class="lbl">Next one on</span>
+          <input type="date" min={t} value={value ?? ''} onInput={(e) => onChange((e.target as HTMLInputElement).value || undefined)} />
         </div>
       )}
     </div>
