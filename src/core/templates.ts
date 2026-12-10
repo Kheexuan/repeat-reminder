@@ -137,11 +137,35 @@ const km = (label: string, emoji: string, every: number): Suggestion => ({ type:
 
 /** Tasks offered under "Add block", by kind of list. */
 export const TASK_SUGGESTIONS: Record<string, Suggestion[]> = {
-  plants: [after('Water', '💧', 7, 'day'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 1, 'year')],
-  pets: [daily('Feed', '🍽️'), daily('Walk', '🦮'), monthly('Flea medicine', '💊'), after('Worming', '💊', 3, 'month'), after('Bath', '🛁', 1, 'month'), after('Nail trim', '💅', 1, 'month'), after('Grooming', '✂️', 6, 'week'), after('Clean bed or cage', '🧹', 1, 'week'), after('Vet check-up', '🩺', 1, 'year'), after('Vaccination', '💉', 1, 'year')],
-  home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month')],
-  car: [km('Oil change', '🛢️', 5000), km('Tyre rotation', '🛞', 10000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍')],
-  meds: [daily('Take', '💊'), after('Refill', '🏥', 30, 'day'), after('Doctor visit', '🩺', 6, 'month'), once('Prescription renewal', '📄')],
-  bills: [monthly('Pay', '💳'), once('Renew', '📄'), after('Review', '🔍', 1, 'year')],
+  plants: [after('Water', '💧', 7, 'day'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Wipe leaves', '🧽', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 1, 'year')],
+  pets: [daily('Feed', '🍽️'), daily('Fresh water', '💧'), daily('Walk', '🦮'), after('Brush teeth', '🦷', 1, 'week'), after('Clean bed or cage', '🧹', 1, 'week'), monthly('Flea medicine', '💊'), after('Worming', '💊', 3, 'month'), after('Bath', '🛁', 1, 'month'), after('Nail trim', '💅', 1, 'month'), after('Grooming', '✂️', 6, 'week'), after('Vet check-up', '🩺', 1, 'year'), after('Vaccination', '💉', 1, 'year')],
+  home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Mop floors', '🪣', 1, 'week'), after('Clean bathroom', '🚿', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month'), after('Change toothbrush', '🪥', 3, 'month'), after('Test smoke alarm', '🔔', 6, 'month')],
+  car: [km('Oil change', '🛢️', 5000), km('Tyre rotation', '🛞', 10000), km('Air filter', '🌀', 15000), km('Brake check', '🛑', 20000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Battery check', '🔋', 6, 'month'), after('Wiper blades', '🌧️', 1, 'year'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍'), once('Licence renewal', '🪪')],
+  meds: [daily('Take', '💊'), after('Refill', '🏥', 30, 'day'), after('Check stock', '📦', 2, 'week'), after('Doctor visit', '🩺', 6, 'month'), after('Blood test', '🩸', 6, 'month'), once('Prescription renewal', '📄'), once('Expiry date', '⏳')],
+  bills: [monthly('Pay', '💳'), once('Renew', '📄'), once('Free trial ends', '⏰'), once('Price goes up', '📈'), after('Review', '🔍', 1, 'year')],
   blank: [after('Clean', '🧽', 1, 'week'), after('Check', '👀', 1, 'month'), monthly('Pay', '💳'), once('Renew', '📄'), after('Replace', '🔄', 6, 'month'), after('Check-up', '🩺', 1, 'year')],
+};
+
+type InfoBlock = Exclude<Block, RepeatBlock>;
+export interface InfoSuggestion {
+  emoji: string;
+  hint?: string;
+  block: DistOmit<InfoBlock, 'id'>;
+}
+const text = (label: string, emoji: string, hint?: string): InfoSuggestion => ({ emoji, hint, block: { type: 'text', label } });
+const num = (label: string, emoji: string, unit?: string): InfoSuggestion => ({ emoji, block: { type: 'number', label, unit } });
+const pick = (label: string, emoji: string, options: string[]): InfoSuggestion => ({ emoji, hint: options.join(' · '), block: { type: 'choice', label, options } });
+const date = (label: string, emoji: string): InfoSuggestion => ({ emoji, block: { type: 'date', label } });
+const note = (label: string, emoji: string, hint?: string): InfoSuggestion => ({ emoji, hint, block: { type: 'note', label } });
+const photo: InfoSuggestion = { emoji: '📷', hint: 'Shown on the card', block: { type: 'photo', label: 'Photo' } };
+
+/** Ready-made info blocks offered under "Add block", by kind of list. */
+export const INFO_SUGGESTIONS: Record<string, InfoSuggestion[]> = {
+  plants: [photo, text('Kind of plant', '🌿', 'e.g. Monstera deliciosa'), pick('Sunlight', '☀️', ['Low', 'Medium', 'Bright']), pick('Spot', '📍', ['Living room', 'Bedroom', 'Kitchen', 'Balcony', 'Office', 'Outside']), num('Pot size', '📏', 'cm'), pick('Soil', '🪨', ['Normal', 'Cactus', 'Orchid', 'Chunky']), date('Bought on', '📅'), note('Care notes', '🗒️', 'Likes, dislikes, what worked')],
+  pets: [photo, text('Breed', '🐾'), date('Birthday', '🎂'), num('Weight', '⚖️', 'kg'), text('Microchip number', '🔖'), text('Vet', '🩺', 'Clinic name and phone'), text('Food', '🍽️', 'Brand and amount'), note('Allergies & health', '⚠️')],
+  home: [pick('Room', '🚪', ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Outside']), pick('Who does it', '🙋', ['Me', 'Partner', 'Kids', 'Everyone']), num('Minutes it takes', '⏱️', 'min'), note('Supplies needed', '🧴')],
+  car: [photo, text('Plate number', '🔢'), text('Model', '🚗', 'e.g. Mazda 3, 2019'), text('Insurance company', '🛡️'), text('Policy number', '📄'), text('Tyre size', '🛞', 'e.g. 205/55 R16'), pick('Fuel', '⛽', ['Petrol', 'Diesel', 'Hybrid', 'Electric']), text('Workshop', '🔧', 'Name and phone')],
+  meds: [text('Dose', '💊', 'e.g. 1 tablet, 500 mg'), pick('Take it', '🍽️', ['Before food', 'With food', 'After food', 'Any time']), num('Pills left', '📦'), text('Prescribed by', '🩺'), text('Pharmacy', '🏥'), date('Expires on', '⏳'), note('Side effects & notes', '🗒️')],
+  bills: [num('Amount', '💰'), pick('Pay with', '💳', ['Card', 'Bank transfer', 'Auto-debit', 'Cash']), text('Account or reference', '🔖'), text('Website or app', '🌐'), date('Started on', '📅'), note('Note', '🗒️')],
+  blank: [photo, text('Text', '📝'), num('Number', '🔢'), date('Date', '📅'), note('Note', '🗒️')],
 };

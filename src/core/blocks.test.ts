@@ -115,3 +115,17 @@ describe('list kinds', () => {
     expect(own.kind).toBe('blank');
   });
 });
+
+describe('suggestions per list', () => {
+  it('every template has its own tasks and info, with no repeated names', async () => {
+    const { INFO_SUGGESTIONS, TASK_SUGGESTIONS } = await import('./templates');
+    for (const t of [...TEMPLATES.map((x) => x.key), 'blank']) {
+      const tasks = TASK_SUGGESTIONS[t].map((b) => b.label);
+      const infos = INFO_SUGGESTIONS[t].map((s) => s.block.label);
+      expect(tasks.length, t).toBeGreaterThan(2);
+      expect(infos.length, t).toBeGreaterThan(2);
+      expect(new Set(tasks).size, t).toBe(tasks.length);
+      expect(new Set(infos).size, t).toBe(infos.length);
+    }
+  });
+});

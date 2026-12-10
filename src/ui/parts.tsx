@@ -1,4 +1,5 @@
 import type { ComponentChildren } from 'preact';
+import { createPortal } from 'preact/compat';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToDay, formatDay, formatTime, MONTH_NAMES, today, WEEKDAY_SHORT, type Day, type Unit } from '../core/dates';
 import { completeTask, snoozeTask, undoCompletion, type TaskRef } from '../core/ops';
@@ -179,7 +180,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     if (d.dy > 90) onClose();
     else setY(0, true);
   };
-  return (
+  // Drawn at the top level so it always covers the tab bar (the page's animation would trap it underneath).
+  return createPortal(
     <>
       <div class="scrim" onClick={onClose} />
       <div class="sheet" role="dialog" aria-label={title} ref={sheetRef} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
@@ -193,7 +195,8 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
           Cancel
         </button>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 

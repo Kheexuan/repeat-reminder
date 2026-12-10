@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'preact/hooks';
-import { addItemBlock, starterBlocks } from '../core/ops';
-import { BLOCK_INFO, TASK_SUGGESTIONS, uid } from '../core/templates';
+import { today } from '../core/dates';
+import { addItemBlock, itemName, starterBlocks } from '../core/ops';
+import { describeSchedule } from '../core/schedule';
+import { BLOCK_INFO, INFO_SUGGESTIONS, TASK_SUGGESTIONS, uid, type InfoSuggestion } from '../core/templates';
 import type { Block, BlockType, Item, List, RepeatBlock } from '../core/types';
 import { update, useData } from '../store/store';
 import { ScheduleEditor, Sheet } from './parts';
+import { toast } from './toast';
 
 export const TASK_EMOJIS = ['🔁', '💧', '🧪', '🪴', '✂️', '🌿', '💊', '🩺', '🧽', '🧹', '🛏️', '🧺', '🛢️', '🛞', '📄', '💳', '🦷', '🐾', '🔋', '🗑️', '🚿', '🍽️', '📞', '⭐'];
 
@@ -94,71 +97,114 @@ function DraftEditor({ block, onChange }: { block: Block; onChange: (b: Block) =
   );
 }
 
-/** Two steps: pick a block, then set it up (for a task: name, icon, how often). */
+/** Pick a block made for this list. Info is added in one tap; a task asks how often first. */
 export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list: List; open: boolean; onClose: () => void }) {
   const d = useData();
   const [draft, setDraft] = useState<Block | null>(null);
+  const [more, setMore] = useState(false);
   useEffect(() => {
-    if (open) setDraft(null);
+    if (open) (setDraft(null), setMore(false));
   }, [open]);
+  const t = today();
+  const kind = list.kind ?? 'blank';
+  const word = list.itemWord || 'item';
+  const key = (b: { label: string }) => b.label.trim().toLowerCase();
+  const have = new Set(item.blocks.map(key));
+  // Blocks used on this list's other items come first, then the ready-made ones for this kind of list.
+  const fromList = [...d.items.filter((i) => i.listId === list.id && i.id !== item.id).flatMap((i) => i.blocks), ...starterBlocks(d, list.id)];
 
-  const have = new Set(item.blocks.filter((b) => b.type === 'repeat').map((b) => b.label.trim().toLowerCase()));
   const seen = new Set<string>();
-  const suggestions: Omit<RepeatBlock, 'id'>[] = [];
-  const others = [...d.items.filter((i) => i.listId === list.id && i.id !== item.id).flatMap((i) => i.blocks), ...starterBlocks(d, list.id), ...(TASK_SUGGESTIONS[list.kind ?? 'blank'] ?? TASK_SUGGESTIONS.blank)];
-  for (const b of others) {
-    if (b.type !== 'repeat') continue;
-    const k = b.label.trim().toLowerCase();
-    if (!k || have.has(k) || seen.has(k)) continue;
-    seen.add(k);
+  const tasks: Omit<RepeatBlock, 'id'>[] = [];
+  for (const b of [...fromList, ...(TASK_SUGGESTIONS[kind] ?? TASK_SUGGESTIONS.blank)]) {
+    if (b.type !== 'repeat' || !key(b) || have.has(key(b)) || seen.has(key(b))) continue;
+    seen.add(key(b));
     const { id: _id, ...rest } = b as RepeatBlock;
-    suggestions.push(rest);
+    tasks.push(rest);
+  }
+  const infos: InfoSuggestion[] = [];
+  for (const b of fromList) {
+    if (b.type === 'repeat' || !key(b) || have.has(key(b)) || seen.has(key(b))) continue;
+    seen.add(key(b));
+    const { id: _id, ...rest } = b;
+    infos.push({ emoji: BLOCK_INFO[b.type].emoji, block: rest });
+  }
+  for (const s of INFO_SUGGESTIONS[kind] ?? INFO_SUGGESTIONS.blank) {
+    if (have.has(key(s.block)) || seen.has(key(s.block))) continue;
+    seen.add(key(s.block));
+    infos.push(s);
   }
 
-  const start = (b: Block) => setDraft(b);
+  const addNow = (b: Block) => {
+    update((x) => addItemBlock(x, item.id, b));
+    toast(`Added ${b.label || 'block'}`);
+    onClose();
+  };
   const save = () => {
     if (!draft) return;
     const b = { ...draft, label: draft.label.trim() } as Block;
     if (b.type !== 'repeat' && !b.label) b.label = BLOCK_INFO[b.type].name;
-    update((x) => addItemBlock(x, item.id, b));
-    onClose();
+    addNow(b);
   };
 
   return (
-    <Sheet open={open} onClose={onClose} title={draft ? (draft.type === 'repeat' ? 'New task' : `New ${BLOCK_INFO[draft.type].name.toLowerCase()}`) : 'Add a block'}>
+    <Sheet open={open} onClose={onClose} title={draft ? (draft.type === 'repeat' ? 'How often?' : `New ${BLOCK_INFO[draft.type].name.toLowerCase()}`) : `Add to ${itemName(list, item)}`}>
       {!draft ? (
         <>
           <div class="hint" style={{ padding: '0 22px 8px' }}>
-            Tasks that repeat and remind you
+            Tasks for {list.name} · they repeat and remind you
           </div>
           <div class="menu" style={{ marginBottom: '14px' }}>
-            {suggestions.slice(0, 10).map((s) => (
-              <button key={s.label} onClick={() => start({ ...structuredClone(s), id: uid() } as Block)}>
+            {tasks.slice(0, 12).map((s) => (
+              <button key={s.label} onClick={() => setDraft({ ...structuredClone(s), id: uid() } as Block)}>
                 <span class="emo">{s.emoji ?? '🔁'}</span>
-                {s.label}
+                <span>
+                  {s.label}
+                  <small>{describeSchedule(s.schedule, t).replace(/ · .*/, '')}</small>
+                </span>
               </button>
             ))}
-            <button onClick={() => start(newBlock('repeat'))}>
+            <button onClick={() => setDraft(newBlock('repeat'))}>
               <span class="emo">＋</span>
               <span>
                 Your own task<small>Name it and say how often</small>
               </span>
             </button>
           </div>
-          <div class="hint" style={{ padding: '0 22px 8px' }}>
-            Info to keep
-          </div>
-          <div class="menu">
-            {(['photo', 'note', 'number', 'choice', 'date', 'text'] as BlockType[]).map((t) => (
-              <button key={t} onClick={() => start(newBlock(t))}>
-                <span class="emo">{BLOCK_INFO[t].emoji}</span>
-                <span>
-                  {BLOCK_INFO[t].name}
-                  <small>{BLOCK_INFO[t].hint}</small>
-                </span>
-              </button>
-            ))}
-          </div>
+          {infos.length > 0 && (
+            <>
+              <div class="hint" style={{ padding: '0 22px 8px' }}>
+                Info about this {word} · one tap to add
+              </div>
+              <div class="menu" style={{ marginBottom: '14px' }}>
+                {infos.map((s) => (
+                  <button key={s.block.label} onClick={() => addNow({ ...structuredClone(s.block), id: uid() } as Block)}>
+                    <span class="emo">{s.emoji}</span>
+                    <span>
+                      {s.block.label}
+                      {s.hint && <small>{s.hint}</small>}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {more ? (
+            <div class="menu">
+              {(['text', 'number', 'choice', 'date', 'photo', 'note'] as BlockType[]).map((ty) => (
+                <button key={ty} onClick={() => setDraft(newBlock(ty))}>
+                  <span class="emo">{BLOCK_INFO[ty].emoji}</span>
+                  <span>
+                    Your own {BLOCK_INFO[ty].name.toLowerCase()}
+                    <small>{BLOCK_INFO[ty].hint}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <button class="link" style={{ display: 'block', margin: '0 auto' }} onClick={() => setMore(true)}>
+              ＋ Something else (your own text, number, choice…)
+            </button>
+          )}
         </>
       ) : (
         <div style={{ padding: '0 16px' }}>
@@ -167,7 +213,7 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
             <button class="btn soft" onClick={() => setDraft(null)}>
               ‹ Back
             </button>
-            <button class="btn" disabled={draft.type === 'repeat' && !draft.label.trim()} onClick={save}>
+            <button class="btn" disabled={!draft.label.trim()} onClick={save}>
               Add block
             </button>
           </div>
