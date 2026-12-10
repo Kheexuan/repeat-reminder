@@ -29,7 +29,7 @@ export interface DateBlock extends BlockBase { type: 'date'; }
 export interface NoteBlock extends BlockBase { type: 'note'; }
 export interface RepeatBlock extends BlockBase {
   type: 'repeat';
-  /** Default schedule for items in this list; items may override. */
+  /** How often. TaskState.schedule may override it (e.g. a one-off date). */
   schedule: Schedule;
   /** Reminder time 'HH:MM'; falls back to the app setting. */
   time?: string;
@@ -42,6 +42,7 @@ export interface List {
   name: string;
   emoji: string;
   color: ColorKey;
+  /** The name block, plus starter blocks for the first item added. */
   blocks: Block[];
   /** The text block used as each item's name. */
   titleBlockId: string;
@@ -74,6 +75,8 @@ export interface Item {
   listId: string;
   /** Avatar when there's no photo; falls back to the list emoji. */
   emoji?: string;
+  /** This item's own blocks (not the name block, which the list owns). */
+  blocks: Block[];
   values: Record<string, unknown>; // blockId -> value (photo blocks hold a photo id)
   tasks: Record<string, TaskState>; // repeat blockId -> state
   createdAt: string;

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { useData } from '../store/store';
-import { BlockEditor } from './BlockEditor';
+import { ListSettings } from './ListSettings';
 import { Calendar } from './Calendar';
 import { History } from './History';
 import { ItemView } from './ItemView';
@@ -94,7 +94,7 @@ export function App() {
   let page;
   let tab = p0;
   if (p0 === 'lists') page = <Lists />;
-  else if (p0 === 'list' && p1 && p2 === 'edit') (page = <BlockEditor id={p1} isNew={route.query.has('new')} />), (tab = 'lists');
+  else if (p0 === 'list' && p1 && p2 === 'edit') (page = <ListSettings id={p1} isNew={route.query.has('new')} />), (tab = 'lists');
   else if (p0 === 'list' && p1) (page = <ListView key={p1 + (route.query.get('t') ?? '')} id={p1} openAdd={route.query.has('add')} />), (tab = 'lists');
   else if (p0 === 'item' && p1) (page = <ItemView key={p1} id={p1} doneBlock={route.query.get('done')} />), (tab = '');
   else if (p0 === 'new') page = <NewList />;

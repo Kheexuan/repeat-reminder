@@ -235,3 +235,26 @@ button { cursor: pointer; }
 
 /* 5 tabs: a little tighter */
 .tabbar button { padding: 6px 6px; min-width: 54px; }
+
+/* ---------- Item page: blocks + history ---------- */
+.sec .spacer { flex: 1; }
+.sec .link { font-size: 15px; }
+.topbar .big-more { font-size: 24px; width: 40px; height: 36px; }
+.taskbox.tap { cursor: pointer; }
+.taskbox .head .txt .t1 { font-weight: 800; }
+.done-btn { border: 0; border-radius: 14px; padding: 10px 14px; font-weight: 800; font-size: 15px; background: var(--green); color: #fff; white-space: nowrap; }
+.tools { display: flex; gap: 4px; }
+.tools button { border: 0; background: var(--bg); width: 34px; height: 34px; border-radius: 10px; font-size: 15px; padding: 0; color: inherit; }
+.tools button:disabled { opacity: 0.35; }
+.emo-btn { border: 0; background: var(--bg); width: 38px; height: 38px; border-radius: 12px; font-size: 20px; padding: 0; flex: none; }
+h4.mini { margin: 12px 2px 6px; font-size: 14px; color: var(--muted); font-weight: 700; }
+.history-list { padding: 2px 14px; }
+.hrow { display: flex; align-items: center; gap: 10px; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 11px 0; text-align: left; color: inherit; font-size: 15px; }
+.hrow:last-of-type { border-bottom: 0; }
+.hrow .emo { font-size: 20px; width: 26px; text-align: center; flex: none; }
+.hrow .txt { flex: 1; min-width: 0; }
+.hrow .txt small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.hrow .txt em { color: var(--red, #c0563f); font-style: normal; font-size: 13px; }
+.hrow .when { text-align: right; font-size: 13px; color: var(--muted); font-weight: 700; white-space: nowrap; }
+.hrow .when small { display: block; font-weight: 500; }
+.menu button.danger-text { color: var(--red, #c0563f); }

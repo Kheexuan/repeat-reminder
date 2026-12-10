@@ -2,7 +2,7 @@
 
 Keep track of things that repeat (watering plants, flea medicine, changing bedsheets, paying bills, renewing a passport) and get a reminder on your phone when they're due.
 
-- **Build your own lists from blocks.** A list like *My Plants* has blocks (Name, Photo, 💧 Water every 7 days, Sunlight…). Adding a plant just fills in those slots.
+- **Build each item from blocks.** Add a plant, then give it blocks like 💧 Water every 7 days, a photo or a note. A new plant starts with the blocks of the one before it, and its page shows one history of everything done.
 - **Quick to add.** Once a list exists, a new item is a name plus one tap. Its schedule comes from the list, and each item can have its own later.
 - **Four kinds of repeat:**
   - *after done*: "every 7 days after I last watered it"

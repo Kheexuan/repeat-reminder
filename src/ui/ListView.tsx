@@ -1,32 +1,13 @@
 import { useState } from 'preact/hooks';
-import { formatDay, today } from '../core/dates';
+import { today } from '../core/dates';
 import { allTasks, completeMany, getList, itemName, undoCompletion, type TaskRef } from '../core/ops';
-import { scheduleChip } from '../core/schedule';
 import { itemWordFor } from '../core/templates';
 import type { Item, List } from '../core/types';
 import { update, useData } from '../store/store';
 import { AddItemForm } from './fields';
-import { Avatar, colorVars, Empty, quickDone, Seg, TaskMenu, TaskStatus, Tick, urgency } from './parts';
+import { Avatar, colorVars, Empty, quickDone, TaskMenu, TaskStatus, Tick, urgency } from './parts';
 import { back, canGoBack, go } from './router';
 import { toast } from './toast';
-
-function chipsFor(list: List, item: Item, tasks: TaskRef[]): string[] {
-  const t = today();
-  const out: string[] = [];
-  for (const r of tasks) out.push(`${r.block.emoji ?? '🔁'} ${scheduleChip(r.schedule, t)}`);
-  for (const b of list.blocks) {
-    if (b.id === list.titleBlockId) continue;
-    const v = item.values[b.id];
-    if (v === undefined || v === '' || v === null) continue;
-    if (b.type === 'choice') out.push(`${b.label}: ${v}`);
-    else if (b.type === 'number') out.push(`${b.label}: ${v}${b.unit ? ' ' + b.unit : ''}`);
-    else if (b.type === 'text' && String(v).length <= 20) out.push(String(v));
-    else if (b.type === 'date') out.push(`${b.label}: ${formatDay(String(v), t)}`);
-  }
-  return out;
-}
-
-type Sort = 'due' | 'name' | 'new';
 
 function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; item: Item; mine: TaskRef[]; top?: TaskRef; onMore: (r: TaskRef) => void; dim?: boolean }) {
   return (
@@ -34,18 +15,17 @@ function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; item: It
       <Avatar list={list} item={item} />
       <div class="txt">
         <div class="t1">{itemName(list, item)}</div>
-        <div class="chips">
-          {chipsFor(list, item, mine).map((c) => (
-            <span class="chip">{c}</span>
-          ))}
-        </div>
         {top ? (
           <>
+            {top.block.label && (
+              <div class="t2">
+                {top.block.emoji ?? '🔁'} {top.block.label}
+              </div>
+            )}
             <TaskStatus r={top} />
-            {mine.length > 1 && <div class="t2">{top.block.label || 'Next'}</div>}
           </>
         ) : (
-          <div class="when">{dim ? '📦 Archived' : mine.some((r) => r.task.paused) ? '⏸️ Paused' : mine.length ? 'Nothing scheduled' : ''}</div>
+          <div class="when">{dim ? '📦 Archived' : mine.some((r) => r.task.paused) ? '⏸️ Paused' : mine.length ? 'Nothing scheduled' : 'No tasks yet'}</div>
         )}
       </div>
       {top && !dim && (
@@ -66,7 +46,6 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
   const [adding, setAdding] = useState(openAdd);
   const [q, setQ] = useState('');
   const [menu, setMenu] = useState<TaskRef | null>(null);
-  const [sort, setSort] = useState<Sort>(() => (localStorage.getItem('sort-' + id) as Sort) || 'due');
   const [showArchived, setShowArchived] = useState(false);
   if (!list)
     return (
@@ -94,8 +73,6 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
       return { item, mine, top };
     })
     .sort((a, b) => {
-      if (sort === 'name') return itemName(list, a.item).localeCompare(itemName(list, b.item));
-      if (sort === 'new') return a.item.createdAt < b.item.createdAt ? 1 : -1;
       return (b.top ? urgency(b.top, t) : -2) - (a.top ? urgency(a.top, t) : -2) || itemName(list, a.item).localeCompare(itemName(list, b.item));
     });
   // Everything due now that can be done in one tap (not count tasks: those need a reading).
@@ -115,7 +92,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
           ‹ {canGoBack() ? 'Back' : 'Lists'}
         </button>
         <button class="link strong" onClick={() => go(`/list/${id}/edit`)}>
-          Edit blocks
+          Edit list
         </button>
       </div>
       <h1 class="big">
@@ -126,22 +103,11 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
         {dueNow.length > 0 && ` · ${dueNow.length} due now`}
       </div>
 
-      {live.length > 1 && (
+      {dueNow.length > 1 && (
         <div class="toolbar">
-          {dueNow.length > 1 && (
-            <button class="btn" onClick={doAll}>
-              ✓ {dueLabels.length === 1 ? dueLabels[0] : 'Do'} all {dueNow.length}
-            </button>
-          )}
-          <span class="spacer" />
-          <Seg
-            value={sort}
-            options={[['due', 'Due'], ['name', 'A–Z'], ['new', 'New']]}
-            onChange={(v) => {
-              setSort(v);
-              localStorage.setItem('sort-' + id, v);
-            }}
-          />
+          <button class="btn" onClick={doAll}>
+            ✓ {dueLabels.length === 1 ? dueLabels[0] : 'Do'} all {dueNow.length}
+          </button>
         </div>
       )}
 
@@ -152,7 +118,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
       )}
 
       {live.length === 0 && !adding && (
-        <Empty emoji={list.emoji} title={`No ${word}s yet`} text={`Add your first ${word}. You only need a name — the schedule comes from this list.`} />
+        <Empty emoji={list.emoji} title={`No ${word}s yet`} text={`Add your first ${word}. Then give it blocks, like Water every 7 days.`} />
       )}
 
       {rows.map(({ item, mine, top }) => (

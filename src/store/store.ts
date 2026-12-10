@@ -1,7 +1,7 @@
 // The one place app data lives in memory and gets saved. Swap the storage calls here for cloud sync later.
 import { del, get, set } from 'idb-keyval';
 import { useEffect, useState } from 'preact/hooks';
-import { emptyData, pruneCompletions, validateData } from '../core/ops';
+import { emptyData, migrateData, pruneCompletions, validateData } from '../core/ops';
 import type { AppData } from '../core/types';
 
 const KEY = 'data-v1';
@@ -19,6 +19,7 @@ export async function loadData(): Promise<AppData> {
   } catch (e) {
     console.error('Could not open storage', e);
   }
+  migrateData(data);
   pruneCompletions(data);
   loaded = true;
   // Ask the browser not to clear our data when space is low.
@@ -149,5 +150,5 @@ export async function importBackup(text: string): Promise<void> {
   }
   // Keep this device's id and server so reminders keep working here.
   rest.settings = { ...rest.settings, deviceId: data.settings.deviceId, serverUrl: data.settings.serverUrl || rest.settings.serverUrl, notifications: data.settings.notifications };
-  await replaceData(rest);
+  await replaceData(migrateData(rest));
 }

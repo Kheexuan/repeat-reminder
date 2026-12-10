@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { addBlock, addItem, allTasks, completeTask, emptyData, planTasks, removeBlock, setPaused, setTaskSchedule, snoozeTask, undoCompletion, updateBlock } from './ops';
-import { listFromTemplate, TEMPLATES, uid } from './templates';
+import { addItem, allTasks, completeTask, emptyData, planTasks, setPaused, setTaskSchedule, snoozeTask, undoCompletion } from './ops';
+import { listFromTemplate, TEMPLATES } from './templates';
 import type { RepeatBlock } from './types';
 
 const now = new Date(2026, 11, 10, 8, 0);
@@ -36,34 +36,11 @@ describe('items and tasks', () => {
     expect(item.tasks[water.id]).toEqual(before);
     expect(d.completions).toHaveLength(0);
   });
-  it('per-item schedule override', () => {
+  it('per-item schedule', () => {
     const { d, list, water } = setup();
     const item = addItem(d, list.id, { [list.titleBlockId]: 'Basil' }, {}, now);
     setTaskSchedule(d, item.id, water.id, { mode: 'after', every: 2, unit: 'day' }, now);
     expect(item.tasks[water.id].nextDue).toBe('2026-12-12');
-    // Changing the list default doesn't touch an overridden item.
-    updateBlock(d, list.id, { ...water, schedule: { mode: 'after', every: 10, unit: 'day' } }, now);
-    expect(item.tasks[water.id].nextDue).toBe('2026-12-12');
-  });
-  it('changing the list default updates items without overrides', () => {
-    const { d, list, water } = setup();
-    const item = addItem(d, list.id, { [list.titleBlockId]: 'Basil' }, {}, now);
-    updateBlock(d, list.id, { ...water, schedule: { mode: 'after', every: 3, unit: 'day' } }, now);
-    expect(item.tasks[water.id].nextDue).toBe('2026-12-13');
-  });
-  it('a new repeat block gives existing items a task starting today', () => {
-    const { d, list } = setup();
-    const item = addItem(d, list.id, { [list.titleBlockId]: 'Basil' }, {}, now);
-    const mist: RepeatBlock = { id: uid(), type: 'repeat', label: 'Mist', schedule: { mode: 'after', every: 3, unit: 'day' } };
-    addBlock(d, list.id, mist, now);
-    expect(item.tasks[mist.id].nextDue).toBe('2026-12-13');
-    removeBlock(d, list.id, mist.id);
-    expect(item.tasks[mist.id]).toBeUndefined();
-  });
-  it('the title block cannot be removed', () => {
-    const { d, list } = setup();
-    removeBlock(d, list.id, list.titleBlockId);
-    expect(list.blocks.some((b) => b.id === list.titleBlockId)).toBe(true);
   });
 });
 

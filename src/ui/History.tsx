@@ -61,7 +61,7 @@ export function History() {
             {s.top.map((x) => {
               const item = getItem(d, x.itemId);
               const list = item && getList(d, item.listId);
-              const block = list && repeatBlocks(list).find((b) => b.id === x.blockId);
+              const block = list && repeatBlocks(item).find((b) => b.id === x.blockId);
               if (!item || !list || !block) return null;
               return (
                 <button class="field" style={{ width: '100%', border: 0, background: 'transparent', textAlign: 'left' }} onClick={() => go(`/item/${item.id}`)}>
@@ -100,7 +100,7 @@ export function History() {
           {cs.map((c) => {
             const item = getItem(d, c.itemId);
             const list = item && getList(d, item.listId);
-            const block = list && repeatBlocks(list).find((b) => b.id === c.blockId);
+            const block = list && repeatBlocks(item).find((b) => b.id === c.blockId);
             if (!item || !list || !block) return null;
             const late = c.kind === 'done' && c.dueWas && day > c.dueWas;
             return (

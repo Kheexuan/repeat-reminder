@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { addToDay, today, type Day } from '../core/dates';
-import { addItem, repeatBlocks } from '../core/ops';
-import { describeSchedule } from '../core/schedule';
+import { addItem } from '../core/ops';
 import { itemWordFor } from '../core/templates';
 import type { Block, List } from '../core/types';
 import { deletePhoto, savePhoto, update, usePhoto } from '../store/store';
 import { Seg } from './parts';
+import { go } from './router';
 import { toast } from './toast';
 
 /** Input for one non-repeat block value. */
@@ -117,127 +116,34 @@ function PhotoInput({ label, value, onChange }: { label: string; value?: string;
   );
 }
 
-type LastDoneChoice = 'today' | 'yesterday' | 'week' | 'never' | 'pick';
-
-/** Quick add: the name, plus only what a repeat really needs. Everything else is under "More details". */
-export function AddItemForm({ list, onAdded, onCancel }: { list: List; onAdded?: (name: string) => void; onCancel?: () => void }) {
-  const t = today();
-  const repeats = repeatBlocks(list);
-  const others = list.blocks.filter((b) => b.type !== 'repeat' && b.id !== list.titleBlockId);
-  const titleBlock = list.blocks.find((b) => b.id === list.titleBlockId)!;
-  const [values, setValues] = useState<Record<string, unknown>>({});
-  const [last, setLast] = useState<Record<string, LastDoneChoice>>({});
-  const [picked, setPicked] = useState<Record<string, Day>>({});
-  const [onceDates, setOnceDates] = useState<Record<string, Day>>({});
-  const [readings, setReadings] = useState<Record<string, number | undefined>>({});
-  const [more, setMore] = useState(false);
-  const [key, setKey] = useState(0);
-  const name = typeof values[list.titleBlockId] === 'string' ? (values[list.titleBlockId] as string).trim() : '';
+/** Add an item: just a name. It starts with the blocks of the item added before it; you change them on its page. */
+export function AddItemForm({ list, onCancel }: { list: List; onCancel?: () => void }) {
+  const [name, setName] = useState('');
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => ref.current?.focus(), []);
   const word = itemWordFor(list);
-
   const save = (e?: Event) => {
     e?.preventDefault();
-    if (!name) return;
-    const lastDone: Record<string, Day | null | undefined> = {};
-    for (const b of repeats) {
-      if (b.schedule.mode !== 'after') continue;
-      const c = last[b.id] ?? 'today';
-      lastDone[b.id] = c === 'today' ? t : c === 'yesterday' ? addToDay(t, -1, 'day') : c === 'week' ? addToDay(t, -7, 'day') : c === 'never' ? null : picked[b.id] ?? t;
-    }
-    const readingByBlock: Record<string, number | undefined> = {};
-    for (const b of repeats) if (b.schedule.mode === 'count') readingByBlock[b.id] = readings[b.schedule.unit];
-    update((d) => addItem(d, list.id, { ...values, [list.titleBlockId]: name }, { lastDone, onceDates, readings: readingByBlock }));
-    toast(`Added ${name}`);
-    onAdded?.(name);
-    // Stay open for the next one.
-    setReadings({});
-    setValues({});
-    setLast({});
-    setPicked({});
-    setOnceDates({});
-    setKey((k) => k + 1);
+    const n = name.trim();
+    if (!n) return;
+    const item = update((d) => addItem(d, list.id, { [list.titleBlockId]: n }));
+    toast(`Added ${n}`);
+    go(`/item/${item.id}`);
   };
-
   return (
-    <form onSubmit={save} key={key}>
-      <BlockValueInput block={titleBlock} value={values[titleBlock.id]} autoFocus onChange={(v) => setValues({ ...values, [titleBlock.id]: v })} />
-      {repeats.map((b) => {
-        const label = `${b.emoji ? b.emoji + ' ' : ''}${b.label || 'Repeat'}`;
-        if (b.schedule.mode === 'after')
-          return (
-            <div key={b.id}>
-              <div class="field col">
-                <span class="lbl">{label} · last done</span>
-                <Seg
-                  left
-                  value={last[b.id] ?? 'today'}
-                  options={[['today', 'Today'], ['yesterday', 'Yesterday'], ['week', 'A week ago'], ['never', 'Never'], ['pick', 'Pick…']]}
-                  onChange={(v) => setLast({ ...last, [b.id]: v })}
-                />
-              </div>
-              {last[b.id] === 'pick' && (
-                <div class="field">
-                  <span class="lbl">Last done on</span>
-                  <input type="date" max={t} value={picked[b.id] ?? ''} onInput={(e) => setPicked({ ...picked, [b.id]: (e.target as HTMLInputElement).value })} />
-                </div>
-              )}
-            </div>
-          );
-        if (b.schedule.mode === 'once')
-          return (
-            <div class="field" key={b.id}>
-              <span class="lbl">{label} · date</span>
-              <input type="date" min={t} value={onceDates[b.id] ?? ''} onInput={(e) => setOnceDates({ ...onceDates, [b.id]: (e.target as HTMLInputElement).value })} />
-            </div>
-          );
-        if (b.schedule.mode === 'count') {
-          // One reading per unit: two "km" tasks share the same odometer.
-          const unit = b.schedule.unit;
-          const first = repeats.find((x) => x.schedule.mode === 'count' && x.schedule.unit === unit);
-          if (first !== b) return null;
-          return (
-            <div class="field" key={b.id}>
-              <span class="lbl">Current reading{unit ? ` (${unit})` : ''}</span>
-              <input
-                type="number"
-                inputMode="decimal"
-                placeholder="e.g. 52,300"
-                value={readings[unit] ?? ''}
-                onInput={(e) => {
-                  const v = (e.target as HTMLInputElement).value;
-                  setReadings({ ...readings, [unit]: v === '' ? undefined : Number(v) });
-                }}
-              />
-            </div>
-          );
-        }
-        return (
-          <div class="field" key={b.id}>
-            <span class="lbl">{label}</span>
-            <span class="val">{describeSchedule(b.schedule)}</span>
-          </div>
-        );
-      })}
-      {others.length > 0 &&
-        (more ? (
-          others.map((b) => <BlockValueInput key={b.id} block={b} value={values[b.id]} onChange={(v) => setValues({ ...values, [b.id]: v })} />)
-        ) : (
-          <button type="button" class="link" onClick={() => setMore(true)} style={{ display: 'block', margin: '0 auto 6px' }}>
-            + More details ({others.map((b) => b.label).filter(Boolean).join(', ')})
-          </button>
-        ))}
+    <form onSubmit={save}>
+      <div class="field">
+        <input ref={ref} class="left" value={name} enterKeyHint="done" placeholder={`Name of the ${word}`} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+      </div>
       <div class="row-btns" style={{ padding: 0, marginTop: '6px' }}>
         {onCancel && (
           <button type="button" class="btn soft" onClick={onCancel}>
             Close
           </button>
         )}
-        <button class="btn" type="submit" disabled={!name}>
+        <button class="btn" type="submit" disabled={!name.trim()}>
           Add {word}
         </button>
-      </div>
-      <div class="hint" style={{ textAlign: 'center', paddingTop: '8px' }}>
-        You can change each {word}'s schedule later on its page.
       </div>
     </form>
   );

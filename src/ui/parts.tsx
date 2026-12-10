@@ -13,7 +13,7 @@ export const colorVars = (list: List) =>
   ({ '--c-bg': COLORS[list.color]?.bg, '--c-dark': COLORS[list.color]?.dark }) as Record<string, string>;
 
 export function itemPhotoId(list: List, item: Item): string | undefined {
-  const pb = list.blocks.find((b) => b.type === 'photo' && typeof item.values[b.id] === 'string');
+  const pb = (item.blocks ?? list.blocks).find((b) => b.type === 'photo' && typeof item.values[b.id] === 'string');
   return pb ? (item.values[pb.id] as string) : undefined;
 }
 

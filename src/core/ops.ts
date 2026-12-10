@@ -21,7 +21,7 @@ export function emptyData(): AppData {
 
 export const getList = (d: AppData, id: string) => d.lists.find((l) => l.id === id);
 export const getItem = (d: AppData, id: string) => d.items.find((i) => i.id === id);
-export const repeatBlocks = (l: List) => l.blocks.filter((b): b is RepeatBlock => b.type === 'repeat');
+export const repeatBlocks = (x: { blocks: Block[] }) => x.blocks.filter((b): b is RepeatBlock => b.type === 'repeat');
 
 export function itemName(list: List, item: Item): string {
   const v = item.values[list.titleBlockId];
@@ -51,7 +51,7 @@ export function allTasks(d: AppData, includeArchived = false): TaskRef[] {
     if (item.archived && !includeArchived) continue;
     const list = getList(d, item.listId);
     if (!list) continue;
-    for (const block of repeatBlocks(list)) {
+    for (const block of repeatBlocks(item)) {
       const task = item.tasks[block.id];
       if (!task) continue;
       out.push({ list, item, block, task, schedule: effectiveSchedule(block, task), title: taskTitle(block, list, item), key: `${item.id}:${block.id}` });
@@ -113,8 +113,9 @@ export function addItem(d: AppData, listId: string, values: Record<string, unkno
   const list = getList(d, listId);
   if (!list) throw new Error('List not found');
   const todayDay = toDay(now);
+  const blocks = starterBlocks(d, listId);
   const tasks: Record<string, TaskState> = {};
-  for (const b of repeatBlocks(list)) {
+  for (const b of repeatBlocks({ blocks })) {
     let schedule: Schedule = b.schedule;
     let override: Schedule | undefined;
     if (b.schedule.mode === 'once' && opts.onceDates?.[b.id]) {
@@ -125,7 +126,7 @@ export function addItem(d: AppData, listId: string, values: Record<string, unkno
     tasks[b.id] = { ...initialTask(schedule, todayDay, last, opts.readings?.[b.id]), ...(override ? { schedule: override } : {}) };
     if (last) tasks[b.id].lastDone = new Date(last + 'T12:00:00').toISOString();
   }
-  const item: Item = { id: uid(), listId, emoji: opts.emoji, values, tasks, createdAt: now.toISOString() };
+  const item: Item = { id: uid(), listId, emoji: opts.emoji, blocks, values, tasks, createdAt: now.toISOString() };
   d.items.push(item);
   return item;
 }
@@ -136,16 +137,16 @@ export function duplicateItem(d: AppData, itemId: string, now = new Date()): Ite
   const list = src && getList(d, src.listId);
   if (!src || !list) return;
   const values = structuredClone(src.values);
-  for (const b of list.blocks) if (b.type === 'photo') delete values[b.id]; // photos are stored once per item
+  for (const b of src.blocks) if (b.type === 'photo') delete values[b.id]; // photos are stored once per item
   values[list.titleBlockId] = `${itemName(list, src)} (copy)`;
   const tasks: Record<string, TaskState> = {};
-  for (const b of repeatBlocks(list)) {
+  for (const b of repeatBlocks(src)) {
     const t = src.tasks[b.id];
     const s = t?.schedule ?? b.schedule;
     const last = t?.readings?.length ? t.readings[t.readings.length - 1].value : undefined;
     tasks[b.id] = { ...initialTask(s, toDay(now), undefined, s.mode === 'count' ? last : undefined), ...(t?.schedule ? { schedule: structuredClone(t.schedule) } : {}), ...(t?.time ? { time: t.time } : {}) };
   }
-  const item: Item = { id: uid(), listId: src.listId, emoji: src.emoji, values, tasks, createdAt: now.toISOString() };
+  const item: Item = { id: uid(), listId: src.listId, emoji: src.emoji, blocks: structuredClone(src.blocks), values, tasks, createdAt: now.toISOString() };
   d.items.splice(d.items.indexOf(src) + 1, 0, item);
   return item;
 }
@@ -157,7 +158,7 @@ export function setArchived(d: AppData, itemId: string, archived: boolean, now =
   item.archived = archived || undefined;
   if (!archived) {
     // Coming back: start fresh so nothing is instantly overdue.
-    for (const b of repeatBlocks(list)) {
+    for (const b of repeatBlocks(item)) {
       const t = item.tasks[b.id];
       if (!t || t.paused) continue;
       const s = effectiveSchedule(b, t);
@@ -166,53 +167,71 @@ export function setArchived(d: AppData, itemId: string, archived: boolean, now =
   }
 }
 
-export function addBlock(d: AppData, listId: string, block: Block, now = new Date()) {
+/** Blocks a new item starts with: the newest item's blocks (with its own schedules), or the list's starter blocks. */
+export function starterBlocks(d: AppData, listId: string): Block[] {
   const list = getList(d, listId);
-  if (!list) return;
-  list.blocks.push(block);
-  if (block.type === 'repeat') {
-    const todayDay = toDay(now);
-    for (const item of d.items.filter((i) => i.listId === listId)) {
-      // Existing items start a fresh cycle today, so nothing is instantly overdue.
-      item.tasks[block.id] = initialTask(block.schedule, todayDay);
-    }
-  }
+  if (!list) return [];
+  let newest: Item | undefined;
+  for (const it of d.items) if (it.listId === listId && it.blocks && (!newest || it.createdAt >= newest.createdAt)) newest = it;
+  if (!newest) return structuredClone(list.blocks.filter((b) => b.id !== list.titleBlockId));
+  return newest.blocks.map((b) => {
+    const c = structuredClone(b);
+    if (c.type !== 'repeat') return c;
+    const t = newest!.tasks[b.id];
+    const s = structuredClone(t ? effectiveSchedule(c, t) : c.schedule);
+    if (s.mode === 'once') delete s.date;
+    c.schedule = s;
+    if (t?.time) c.time = t.time;
+    return c;
+  });
 }
 
-export function updateBlock(d: AppData, listId: string, block: Block, now = new Date()) {
-  const list = getList(d, listId);
-  if (!list) return;
-  const idx = list.blocks.findIndex((b) => b.id === block.id);
-  if (idx < 0) return;
-  const old = list.blocks[idx];
-  list.blocks[idx] = block;
-  if (block.type === 'repeat' && old.type === 'repeat' && JSON.stringify(old.schedule) !== JSON.stringify(block.schedule)) {
-    const todayDay = toDay(now);
-    for (const item of d.items.filter((i) => i.listId === listId)) {
-      const t = item.tasks[block.id];
-      if (t && !t.schedule) item.tasks[block.id] = reconcileTask(block.schedule, t, todayDay);
-    }
+/** Old data kept blocks on the list only: give each item its own copy (same ids, so history stays attached). */
+export function migrateData(d: AppData): AppData {
+  for (const item of d.items) {
+    if (Array.isArray(item.blocks)) continue;
+    const list = getList(d, item.listId);
+    item.blocks = list ? structuredClone(list.blocks.filter((b) => b.id !== list.titleBlockId)) : [];
   }
+  return d;
 }
 
-export function removeBlock(d: AppData, listId: string, blockId: string) {
-  const list = getList(d, listId);
-  if (!list || list.titleBlockId === blockId) return;
-  list.blocks = list.blocks.filter((b) => b.id !== blockId);
-  for (const item of d.items.filter((i) => i.listId === listId)) {
-    delete item.values[blockId];
-    delete item.tasks[blockId];
-  }
-  d.completions = d.completions.filter((c) => c.blockId !== blockId);
+export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date()) {
+  const item = getItem(d, itemId);
+  if (!item) return;
+  item.blocks.push(block);
+  // A new task starts a fresh cycle today, so it's not instantly overdue.
+  if (block.type === 'repeat') item.tasks[block.id] = initialTask(block.schedule, toDay(now));
 }
 
-export function moveBlock(d: AppData, listId: string, blockId: string, delta: number) {
-  const list = getList(d, listId);
-  if (!list) return;
-  const i = list.blocks.findIndex((b) => b.id === blockId);
+export function updateItemBlock(d: AppData, itemId: string, block: Block, now = new Date()) {
+  const item = getItem(d, itemId);
+  const idx = item ? item.blocks.findIndex((b) => b.id === block.id) : -1;
+  if (!item || idx < 0) return;
+  const old = item.blocks[idx];
+  item.blocks[idx] = block;
+  const t = item.tasks[block.id];
+  if (block.type === 'repeat' && old.type === 'repeat' && t && !t.schedule && JSON.stringify(old.schedule) !== JSON.stringify(block.schedule))
+    item.tasks[block.id] = reconcileTask(block.schedule, t, toDay(now));
+}
+
+/** Removes a block from one item, with its value, task and history. */
+export function removeItemBlock(d: AppData, itemId: string, blockId: string) {
+  const item = getItem(d, itemId);
+  if (!item) return;
+  item.blocks = item.blocks.filter((b) => b.id !== blockId);
+  delete item.values[blockId];
+  delete item.tasks[blockId];
+  d.completions = d.completions.filter((c) => !(c.itemId === itemId && c.blockId === blockId));
+}
+
+export function moveItemBlock(d: AppData, itemId: string, blockId: string, delta: number) {
+  const item = getItem(d, itemId);
+  if (!item) return;
+  const i = item.blocks.findIndex((b) => b.id === blockId);
   const j = i + delta;
-  if (i < 0 || j < 0 || j >= list.blocks.length) return;
-  [list.blocks[i], list.blocks[j]] = [list.blocks[j], list.blocks[i]];
+  if (i < 0 || j < 0 || j >= item.blocks.length) return;
+  [item.blocks[i], item.blocks[j]] = [item.blocks[j], item.blocks[i]];
 }
 
 /** Moves a list up or down in the Lists screen. */
@@ -240,7 +259,7 @@ export function deleteItem(d: AppData, itemId: string) {
 function findTask(d: AppData, itemId: string, blockId: string) {
   const item = getItem(d, itemId);
   const list = item && getList(d, item.listId);
-  const block = list && repeatBlocks(list).find((b) => b.id === blockId);
+  const block = item && repeatBlocks(item).find((b) => b.id === blockId);
   const task = item?.tasks[blockId];
   if (!item || !list || !block || !task) throw new Error('Task not found');
   return { item, list, block, task };
@@ -268,7 +287,7 @@ export function logItemReading(d: AppData, itemId: string, unit: string, value: 
   const item = getItem(d, itemId);
   const list = item && getList(d, item.listId);
   if (!item || !list) return;
-  for (const b of repeatBlocks(list)) {
+  for (const b of repeatBlocks(item)) {
     const t = item.tasks[b.id];
     const s = t && effectiveSchedule(b, t);
     if (s?.mode === 'count' && s.unit === unit) logReading(d, itemId, b.id, value, now);

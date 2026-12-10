@@ -126,7 +126,7 @@ export function Calendar() {
           {pickedDone.map((c) => {
             const item = getItem(d, c.itemId);
             const list = item && getList(d, item.listId);
-            const block = list && repeatBlocks(list).find((b) => b.id === c.blockId);
+            const block = list && repeatBlocks(item).find((b) => b.id === c.blockId);
             if (!item || !list || !block) return null;
             return (
               <div class="card tap" style={{ ...colorVars(list), opacity: 0.75 }} onClick={() => go(`/item/${item.id}`)}>
