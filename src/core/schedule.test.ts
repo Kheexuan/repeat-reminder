@@ -77,6 +77,9 @@ describe('condition bar and labels', () => {
   it('describes schedules', () => {
     expect(describeSchedule({ mode: 'after', every: 1, unit: 'month' })).toBe('Every month');
     expect(describeSchedule({ mode: 'fixed', freq: 'weekly', weekdays: [1, 4] })).toBe('Every Mon, Thu');
+    expect(describeSchedule({ mode: 'fixed', freq: 'weekly', weekdays: [0, 3] })).toBe('Every Wed, Sun');
+    expect(describeSchedule({ mode: 'fixed', freq: 'weekly', weekdays: [0, 6] })).toBe('Every weekend');
+    expect(describeSchedule({ mode: 'fixed', freq: 'weekly', weekdays: [5, 1, 2, 3, 4] })).toBe('Every weekday (Mon–Fri)');
     expect(describeSchedule({ mode: 'fixed', freq: 'monthly', day: 22 })).toBe('Monthly on the 22nd');
   });
 });

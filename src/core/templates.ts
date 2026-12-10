@@ -55,7 +55,7 @@ export const TEMPLATES: Template[] = [
     blurb: 'Servicing and renewals',
     blocks: [
       { type: 'text', label: 'Vehicle', title: true },
-      { type: 'repeat', label: 'Oil change', emoji: '🛢️', schedule: { mode: 'count', every: 5000, unit: 'km' } },
+      { type: 'repeat', label: 'Oil change', emoji: '🛢️', schedule: { mode: 'count', every: 10000, unit: 'km' } },
       { type: 'repeat', label: 'Tyre rotation', emoji: '🛞', schedule: { mode: 'count', every: 10000, unit: 'km' } },
       { type: 'repeat', label: 'Insurance renewal', emoji: '📄', schedule: { mode: 'once', warn: 1, warnUnit: 'month' } },
       { type: 'text', label: 'Plate number' },
@@ -137,10 +137,10 @@ const km = (label: string, emoji: string, every: number): Suggestion => ({ type:
 
 /** Tasks offered under "Add block", by kind of list. */
 export const TASK_SUGGESTIONS: Record<string, Suggestion[]> = {
-  plants: [after('Water', '💧', 7, 'day'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Wipe leaves', '🧽', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 1, 'year')],
+  plants: [after('Water', '💧', 7, 'day'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Wipe leaves', '🧽', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 18, 'month')],
   pets: [daily('Feed', '🍽️'), daily('Fresh water', '💧'), daily('Walk', '🦮'), after('Brush teeth', '🦷', 1, 'week'), after('Clean bed or cage', '🧹', 1, 'week'), monthly('Flea medicine', '💊'), after('Worming', '💊', 3, 'month'), after('Bath', '🛁', 1, 'month'), after('Nail trim', '💅', 1, 'month'), after('Grooming', '✂️', 6, 'week'), after('Vet check-up', '🩺', 1, 'year'), after('Vaccination', '💉', 1, 'year')],
-  home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Mop floors', '🪣', 1, 'week'), after('Clean bathroom', '🚿', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month'), after('Change toothbrush', '🪥', 3, 'month'), after('Test smoke alarm', '🔔', 6, 'month')],
-  car: [km('Oil change', '🛢️', 5000), km('Tyre rotation', '🛞', 10000), km('Air filter', '🌀', 15000), km('Brake check', '🛑', 20000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Battery check', '🔋', 6, 'month'), after('Wiper blades', '🌧️', 1, 'year'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍'), once('Licence renewal', '🪪')],
+  home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Mop floors', '🪣', 1, 'week'), after('Clean bathroom', '🚿', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month'), after('Change toothbrush', '🪥', 3, 'month'), after('Test smoke alarm', '🔔', 1, 'month')],
+  car: [km('Oil change', '🛢️', 10000), km('Tyre rotation', '🛞', 10000), km('Air filter', '🌀', 20000), km('Brake check', '🛑', 20000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Battery check', '🔋', 6, 'month'), after('Wiper blades', '🌧️', 1, 'year'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍'), once('Licence renewal', '🪪')],
   meds: [daily('Take', '💊'), after('Refill', '🏥', 30, 'day'), after('Check stock', '📦', 2, 'week'), after('Doctor visit', '🩺', 6, 'month'), after('Blood test', '🩸', 6, 'month'), once('Prescription renewal', '📄'), once('Expiry date', '⏳')],
   bills: [monthly('Pay', '💳'), once('Renew', '📄'), once('Free trial ends', '⏰'), once('Price goes up', '📈'), after('Review', '🔍', 1, 'year')],
   blank: [after('Clean', '🧽', 1, 'week'), after('Check', '👀', 1, 'month'), monthly('Pay', '💳'), once('Renew', '📄'), after('Replace', '🔄', 6, 'month'), after('Check-up', '🩺', 1, 'year')],

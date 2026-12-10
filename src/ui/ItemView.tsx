@@ -9,8 +9,9 @@ import { ITEM_EMOJIS } from '../core/templates';
 import type { Block, Completion, RepeatBlock } from '../core/types';
 import { deletePhoto, useData, update } from '../store/store';
 import { AddBlockSheet, EmojiRow } from './AddBlock';
+import { ScheduleEditor } from './ScheduleEditor';
 import { BlockValueInput } from './fields';
-import { Avatar, colorVars, Empty, markDone, ScheduleEditor, Seg, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
+import { Avatar, colorVars, Empty, markDone, Seg, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
 import { back, canGoBack, go, replace } from './router';
 import { toast } from './toast';
 
@@ -177,8 +178,8 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
           <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
         </div>
         {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
-        <h4 class="mini">Schedule</h4>
-        <ScheduleEditor value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
+
+        <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
         {r.schedule.mode === 'once' && (
           <div class="field">
             <span class="lbl">Date</span>

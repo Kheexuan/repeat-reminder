@@ -129,3 +129,28 @@ describe('suggestions per list', () => {
     }
   });
 });
+
+describe('adding a task with what you know', () => {
+  it('counts from the last time it was done, or makes it due today if never', () => {
+    const { d, list } = setup();
+    const a = addItem(d, list.id, { [list.titleBlockId]: 'Basil' }, {}, now);
+    const mist: RepeatBlock = { id: uid(), type: 'repeat', label: 'Mist', schedule: { mode: 'after', every: 3, unit: 'day' } };
+    addItemBlock(d, a.id, mist, now, { lastDone: '2026-12-09' });
+    expect(a.tasks[mist.id].nextDue).toBe('2026-12-12');
+    expect(a.tasks[mist.id].lastDone).toBeDefined();
+    const prune: RepeatBlock = { id: uid(), type: 'repeat', label: 'Prune', schedule: { mode: 'after', every: 3, unit: 'month' } };
+    addItemBlock(d, a.id, prune, now, { lastDone: null });
+    expect(a.tasks[prune.id].nextDue).toBe('2026-12-10');
+  });
+  it('keeps a one-off date on this item only, and takes the current reading', () => {
+    const { d, list } = setup('car');
+    const a = addItem(d, list.id, { [list.titleBlockId]: 'Honda' }, {}, now);
+    const tax: RepeatBlock = { id: uid(), type: 'repeat', label: 'Road tax', schedule: { mode: 'once', date: '2027-01-20', warn: 1, warnUnit: 'week' } };
+    addItemBlock(d, a.id, tax, now);
+    expect(a.tasks[tax.id].nextDue).toBe('2027-01-13');
+    expect((a.blocks.find((b) => b.id === tax.id) as RepeatBlock).schedule).toEqual({ mode: 'once', warn: 1, warnUnit: 'week' });
+    const filter: RepeatBlock = { id: uid(), type: 'repeat', label: 'Air filter', schedule: { mode: 'count', every: 20000, unit: 'km' } };
+    addItemBlock(d, a.id, filter, now, { reading: 41000 });
+    expect(a.tasks[filter.id].doneAt).toBe(41000);
+  });
+});

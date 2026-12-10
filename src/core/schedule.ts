@@ -192,8 +192,11 @@ export function describeSchedule(s: Schedule, ref?: Day): string {
         case 'daily':
           return 'Every day';
         case 'weekly': {
-          const w = [...s.weekdays].sort();
+          // Monday first, the way a week reads.
+          const w = [...s.weekdays].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
           if (w.length === 7) return 'Every day';
+          if (w.join() === '1,2,3,4,5') return 'Every weekday (Mon–Fri)';
+          if (w.join() === '6,0') return 'Every weekend';
           return `Every ${w.map((x) => WEEKDAY_SHORT[x]).join(', ') || 'week'}`;
         }
         case 'monthly':

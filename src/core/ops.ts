@@ -197,12 +197,26 @@ export function migrateData(d: AppData): AppData {
   return d;
 }
 
-export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date()) {
+/**
+ * Adds a block to one item. For a task: `lastDone` (a day, or null = never, due today) for "after each time",
+ * `reading` for "by usage". A one-off date is kept on this item's task, so copies start without it.
+ */
+export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date(), opts: { lastDone?: Day | null; reading?: number } = {}) {
   const item = getItem(d, itemId);
   if (!item) return;
-  item.blocks.push(block);
-  // A new task starts a fresh cycle today, so it's not instantly overdue.
-  if (block.type === 'repeat') item.tasks[block.id] = initialTask(block.schedule, toDay(now));
+  if (block.type !== 'repeat') {
+    item.blocks.push(block);
+    return;
+  }
+  const s = block.schedule;
+  const dated = s.mode === 'once' && s.date ? s : undefined;
+  const b: RepeatBlock = dated ? { ...block, schedule: { mode: 'once', warn: dated.warn, warnUnit: dated.warnUnit } } : block;
+  item.blocks.push(b);
+  // Without a last-done day, a new task starts a fresh cycle today, so it's not instantly overdue.
+  const task = initialTask(s, toDay(now), opts.lastDone, opts.reading);
+  if (dated) task.schedule = dated;
+  if (opts.lastDone) task.lastDone = new Date(opts.lastDone + 'T12:00:00').toISOString();
+  item.tasks[b.id] = task;
 }
 
 export function updateItemBlock(d: AppData, itemId: string, block: Block, now = new Date()) {
