@@ -16,7 +16,7 @@ function greeting(name: string) {
 export function Today() {
   const d = useData();
   const [menu, setMenu] = useState<TaskRef | null>(null);
-  const [hideBanner, setHideBanner] = useState(() => sessionStorage.getItem('hide-banner') === '1');
+  const [hideBanner, setHideBanner] = useState(() => Number(localStorage.getItem('hide-banner-until') ?? 0) > Date.now());
   const t = today();
   const now = Date.now();
 
@@ -52,7 +52,8 @@ export function Today() {
   const doneToday = d.completions.filter((c) => c.kind === 'done' && toDay(new Date(c.at)) === t).length;
 
   const support = pushSupport();
-  const showBanner = !hideBanner && !d.settings.notifications && support !== 'unsupported';
+  // No point asking before there's a reminder server to send them.
+  const showBanner = !hideBanner && !d.settings.notifications && support !== 'unsupported' && support !== 'no-server';
 
   return (
     <div class="page">
@@ -88,7 +89,7 @@ export function Today() {
                 class="link"
                 style={{ padding: 0 }}
                 onClick={() => {
-                  sessionStorage.setItem('hide-banner', '1');
+                  localStorage.setItem('hide-banner-until', String(Date.now() + 7 * 864e5));
                   setHideBanner(true);
                 }}
               >

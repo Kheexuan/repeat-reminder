@@ -219,7 +219,7 @@ export function migrateData(d: AppData): AppData {
  * Adds a block to one item. For a task: `lastDone` (a day, or null = never, due today) for "after each time",
  * `reading` for "by usage". A one-off date is kept on this item's task, so copies start without it.
  */
-export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date(), opts: { lastDone?: Day | null; reading?: number; nextDue?: Day } = {}) {
+export function addItemBlock(d: AppData, itemId: string, block: Block, now = new Date(), opts: { lastDone?: Day | null; reading?: number; nextDue?: Day; nextAt?: number } = {}) {
   const item = getItem(d, itemId);
   if (!item) return;
   if (block.type !== 'repeat') {
@@ -236,6 +236,7 @@ export function addItemBlock(d: AppData, itemId: string, block: Block, now = new
   if (opts.lastDone) task.lastDone = new Date(opts.lastDone + 'T12:00:00').toISOString();
   if (opts.nextDue && s.mode !== 'count' && s.mode !== 'once') task.nextDue = opts.nextDue;
   item.tasks[b.id] = task;
+  if (opts.nextAt !== undefined && s.mode === 'count') setNextReading(d, itemId, b.id, opts.nextAt, now);
 }
 
 export function updateItemBlock(d: AppData, itemId: string, block: Block, now = new Date()) {
@@ -419,6 +420,16 @@ export function setTaskTime(d: AppData, itemId: string, blockId: string, time: s
 }
 
 /** Sets the due day by hand ("next time is on…"). */
+/** Count mode: the next one is due when the meter reaches `at` (e.g. oil change at 55,000 km). */
+export function setNextReading(d: AppData, itemId: string, blockId: string, at: number, now = new Date()) {
+  const { item, block, task } = findTask(d, itemId, blockId);
+  const s = effectiveSchedule(block, task);
+  if (s.mode !== 'count') return;
+  const next: TaskState = { ...task, doneAt: at - s.every };
+  if (next.readings?.length) next.nextDue = predictCountDue(s, next, toDay(now));
+  item.tasks[blockId] = next;
+}
+
 export function setNextDue(d: AppData, itemId: string, blockId: string, day: Day, now = new Date()) {
   const { item, task } = findTask(d, itemId, blockId);
   const todayDay = toDay(now);

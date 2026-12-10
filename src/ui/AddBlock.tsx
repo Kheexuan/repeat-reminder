@@ -105,8 +105,9 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
   const [more, setMore] = useState(false);
   const [next, setNext] = useState<Day | undefined>(undefined);
   const [reading, setReading] = useState('');
+  const [nextAt, setNextAt] = useState('');
   useEffect(() => {
-    if (open) (setDraft(null), setMore(false), setNext(undefined), setReading(''));
+    if (open) (setDraft(null), setMore(false), setNext(undefined), setReading(''), setNextAt(''));
   }, [open]);
   const t = today();
   const kind = list.kind ?? 'blank';
@@ -139,7 +140,7 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
 
   const addNow = (b: Block) => {
     const r = reading === '' ? undefined : Number(reading);
-    update((x) => addItemBlock(x, item.id, b, new Date(), b.type === 'repeat' ? { nextDue: next, reading: r } : {}));
+    update((x) => addItemBlock(x, item.id, b, new Date(), b.type === 'repeat' ? { nextDue: next, reading: r, nextAt: nextAt === '' ? undefined : Number(nextAt) } : {}));
     toast(b.type === 'repeat' && !draft ? `Added ${b.label} · tap it to change` : `Added ${b.label || 'block'}`);
     onClose();
   };
@@ -224,6 +225,18 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
             <div class="field">
               <span class="lbl">Reading now{draft.schedule.unit ? ` (${draft.schedule.unit})` : ''}</span>
               <input type="number" inputMode="decimal" placeholder="e.g. 52,300" value={reading} onInput={(e) => setReading((e.target as HTMLInputElement).value)} />
+            </div>
+          )}
+          {draft.type === 'repeat' && draft.schedule.mode === 'count' && (
+            <div class="field">
+              <span class="lbl">Next one at{draft.schedule.unit ? ` (${draft.schedule.unit})` : ''}</span>
+              <input
+                type="number"
+                inputMode="decimal"
+                placeholder={reading !== '' ? String(Number(reading) + draft.schedule.every) : 'optional'}
+                value={nextAt}
+                onInput={(e) => setNextAt((e.target as HTMLInputElement).value)}
+              />
             </div>
           )}
           {draft.type === 'repeat' && (draft.schedule.mode === 'after' || draft.schedule.mode === 'fixed') && (

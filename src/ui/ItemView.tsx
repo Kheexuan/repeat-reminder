@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { addToDay, formatDay, toDay, today } from '../core/dates';
 import {
   allTasks, deleteCompletion, deleteItem, duplicateItem, getItem, getList, historyFor, itemName, logItemReading, moveItemBlock, removeItemBlock, setArchived, setCompletionNote,
-  setNextDue, setPaused, setTaskSchedule, setTaskTimes, taskTimes, updateItemBlock, type TaskRef,
+  setNextDue, setNextReading, setPaused, setTaskSchedule, setTaskTimes, taskTimes, updateItemBlock, type TaskRef,
 } from '../core/ops';
 import { describeSchedule, formatCount, latestReading, usageRate } from '../core/schedule';
 import { ITEM_EMOJIS } from '../core/templates';
@@ -192,6 +192,24 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
                 const v = (e.target as HTMLInputElement).value;
                 const s0 = r.schedule.mode === 'once' ? r.schedule : null;
                 if (s0) update((x) => setTaskSchedule(x, r.item.id, r.block.id, { ...s0, date: v || undefined }));
+              }}
+            />
+          </div>
+        )}
+        {isCount && r.schedule.mode === 'count' && (
+          <div class="field">
+            <span class="lbl">Next one at{r.schedule.unit ? ` (${r.schedule.unit})` : ''}</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="e.g. 60,000"
+              key={r.task.doneAt}
+              defaultValue={r.task.doneAt !== undefined ? String(r.task.doneAt + r.schedule.every) : ''}
+              enterKeyHint="done"
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              onBlur={(e) => {
+                const v = Number((e.target as HTMLInputElement).value);
+                if ((e.target as HTMLInputElement).value !== '' && Number.isFinite(v)) update((x) => setNextReading(x, r.item.id, r.block.id, v));
               }}
             />
           </div>
