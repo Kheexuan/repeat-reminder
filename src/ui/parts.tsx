@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToDay, formatDay, formatTime, MONTH_NAMES, today, WEEKDAY_SHORT, type Day, type Unit } from '../core/dates';
 import { completeTask, snoozeTask, undoCompletion, type TaskRef } from '../core/ops';
 import { condition, countLabel, countStatus, dueLabel, dueState } from '../core/schedule';
@@ -152,14 +152,46 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
   }, [open]);
+  // Swipe down to close: only starts when the sheet is scrolled to the top.
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
   if (!open) return null;
+  const setY = (dy: number, animate: boolean) => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.transition = animate ? 'transform .2s ease' : 'none';
+    el.style.transform = dy ? `translateY(${dy}px)` : '';
+  };
+  const onTouchStart = (e: TouchEvent) => {
+    if ((sheetRef.current?.scrollTop ?? 0) > 0) return;
+    drag.current = { y: e.touches[0].clientY, dy: 0 };
+  };
+  const onTouchMove = (e: TouchEvent) => {
+    if (!drag.current) return;
+    const dy = Math.max(0, e.touches[0].clientY - drag.current.y);
+    drag.current.dy = dy;
+    setY(dy, false);
+  };
+  const onTouchEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return;
+    if (d.dy > 90) onClose();
+    else setY(0, true);
+  };
   return (
     <>
       <div class="scrim" onClick={onClose} />
-      <div class="sheet" role="dialog" aria-label={title}>
+      <div class="sheet" role="dialog" aria-label={title} ref={sheetRef} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
         <div class="grab" />
+        <button class="sheet-x" aria-label="Close" onClick={onClose}>
+          ✕
+        </button>
         {title && <h3>{title}</h3>}
         {children}
+        <button class="sheet-cancel" onClick={onClose}>
+          Cancel
+        </button>
       </div>
     </>
   );
