@@ -149,7 +149,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
       {archived.length > 0 && (
         <>
           <button class="collapser" onClick={() => setShowArchived(!showArchived)}>
-            {showArchived ? '▾' : '▸'} Archived ({archived.length})
+            {showArchived ? '▾' : '▸'} {list.kind === 'oneoff' ? 'Done' : 'Archived'} ({archived.length})
           </button>
           {showArchived &&
             archived.filter(match).map((item) => <ItemCard key={item.id} list={list} item={item} mine={[]} onMore={setMenu} dim />)}

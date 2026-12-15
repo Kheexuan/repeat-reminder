@@ -2,6 +2,7 @@
 import { addToDay, maxDay, toDay, type Day } from './dates';
 import type { PlanTask } from './reminders';
 import { effectiveSchedule, fixedOnOrAfter, initialTask, nextAfterDone, onceActDay, predictCountDue } from './schedule';
+import { taskAmount } from './money';
 import { guessKind, uid } from './templates';
 import type { AppData, Block, Completion, Item, List, RepeatBlock, Schedule, Settings, TaskState } from './types';
 
@@ -345,7 +346,7 @@ export function logItemReading(d: AppData, itemId: string, unit: string, value: 
 }
 
 /** Marks a task done (or skipped). Returns the completion, which can be undone. */
-export function completeTask(d: AppData, itemId: string, blockId: string, kind: 'done' | 'skip' = 'done', now = new Date(), extra: { note?: string; reading?: number } = {}): Completion {
+export function completeTask(d: AppData, itemId: string, blockId: string, kind: 'done' | 'skip' = 'done', now = new Date(), extra: { note?: string; reading?: number; amount?: number } = {}): Completion {
   const { item, block, task: before } = findTask(d, itemId, blockId);
   const todayDay = toDay(now);
   const schedule = effectiveSchedule(block, before);
@@ -390,6 +391,10 @@ export function completeTask(d: AppData, itemId: string, blockId: string, kind: 
   const c: Completion = { id: uid(), itemId, blockId, at: now.toISOString(), kind, dueWas: before.nextDue, prev };
   if (extra.note?.trim()) c.note = extra.note.trim();
   if (schedule.mode === 'count' && next.doneAt !== undefined) c.reading = next.doneAt;
+  const amt = kind === 'done' ? extra.amount ?? taskAmount(item, block, before) : undefined;
+  if (amt) c.amount = amt;
+  // A one-off reminder is finished: it leaves the lists and stays in the history.
+  if (schedule.mode === 'once' && getList(d, item.listId)?.kind === ONEOFF) item.archived = true;
   d.completions.push(c);
   return c;
 }
@@ -404,6 +409,7 @@ export function undoCompletion(d: AppData, completionId: string): boolean {
   const item = c && getItem(d, c.itemId);
   if (!c || !item || !c.prev) return false;
   item.tasks[c.blockId] = c.prev;
+  if (getList(d, item.listId)?.kind === ONEOFF) item.archived = false;
   d.completions = d.completions.filter((x) => x.id !== completionId);
   return true;
 }
@@ -440,6 +446,42 @@ export function setTaskSchedule(d: AppData, itemId: string, blockId: string, sch
   const { item, block, task } = findTask(d, itemId, blockId);
   const s = schedule ?? block.schedule;
   item.tasks[blockId] = { ...reconcileTask(s, task, toDay(now)), schedule };
+}
+
+/** Sets or clears the usual amount for a task. */
+export function setTaskAmount(d: AppData, itemId: string, blockId: string, amount: number | undefined) {
+  const { item, task } = findTask(d, itemId, blockId);
+  item.tasks[blockId] = { ...task, amount: amount && amount > 0 ? amount : undefined };
+}
+
+export function setCompletionAmount(d: AppData, completionId: string, amount: number | undefined) {
+  const c = d.completions.find((x) => x.id === completionId);
+  if (!c) return;
+  if (amount && amount > 0) c.amount = amount;
+  else delete c.amount;
+}
+
+export const ONEOFF = 'oneoff';
+
+/** "Remind me once": one item in the built-in Reminders list, made on first use. */
+export function addOneOff(d: AppData, o: { name: string; date: Day; time?: string; amount?: number }, now = new Date()): Item {
+  let list = d.lists.find((l) => l.kind === ONEOFF);
+  if (!list) {
+    const name = { id: uid(), type: 'text' as const, label: 'Reminder' };
+    list = {
+      id: uid(), name: 'Reminders', emoji: '⏰', color: 'lavender', kind: ONEOFF, itemWord: 'reminder', titleBlockId: name.id,
+      blocks: [name, { id: uid(), type: 'repeat', label: '', emoji: '⏰', schedule: { mode: 'once', warn: 0, warnUnit: 'day' } }],
+      createdAt: now.toISOString(), order: Math.max(-1, ...d.lists.map((l) => l.order)) + 1,
+    };
+    d.lists.push(list);
+  }
+  const item = addItem(d, list.id, { [list.titleBlockId]: o.name.trim() }, {}, now);
+  // Exactly one task, on that date and time, whatever the newest reminder looked like.
+  const b: RepeatBlock = { id: uid(), type: 'repeat', label: '', emoji: '⏰', schedule: { mode: 'once', warn: 0, warnUnit: 'day', date: o.date } };
+  if (o.time) b.time = o.time;
+  item.blocks = [b];
+  item.tasks = { [b.id]: { ...initialTask(b.schedule, toDay(now)), ...(o.amount ? { amount: o.amount } : {}) } };
+  return item;
 }
 
 export function setTaskTime(d: AppData, itemId: string, blockId: string, time: string | undefined) {

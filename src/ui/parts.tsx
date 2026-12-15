@@ -7,6 +7,7 @@ import { condition, countLabel, countStatus, dueLabel, dueState } from '../core/
 import { COLORS, type Item, type List, type Schedule } from '../core/types';
 import { at } from '../core/dates';
 import { getData, update, usePhoto } from '../store/store';
+import { formatMoney, taskAmount } from '../core/money';
 import { go } from './router';
 import { toast } from './toast';
 
@@ -104,7 +105,7 @@ export function quickDone(r: TaskRef) {
 }
 
 /** Marks done with an undo toast. */
-export function markDone(ref: TaskRef, kind: 'done' | 'skip' = 'done', extra?: { note?: string; reading?: number; day?: Day }) {
+export function markDone(ref: TaskRef, kind: 'done' | 'skip' = 'done', extra?: { note?: string; reading?: number; day?: Day; amount?: number }) {
   // An earlier day is logged at midday that day, and the next one counts from it.
   const when = extra?.day && extra.day < today() ? new Date(extra.day + 'T12:00:00') : new Date();
   const c = update((d) => {
@@ -159,6 +160,17 @@ export function Tick({ onDone, label }: { onDone: () => void; label: string }) {
     </button>
   );
 }
+
+/** Money in the user's currency. */
+export const money = (n: number) => formatMoney(n, getData().settings.currency || '$');
+
+/** Lists where a cost makes sense; others show it only once one is set. */
+const MONEY_KINDS = ['bills', 'pets', 'car', 'meds', 'oneoff', 'blank'];
+export const showsMoney = (r: TaskRef) => taskAmount(r.item, r.block, r.task) !== undefined || MONEY_KINDS.includes(r.list.kind ?? 'blank');
+export const amountOf = (r: TaskRef) => taskAmount(r.item, r.block, r.task);
+
+/** Opens a task in place on its item's page. */
+export const openTask = (r: TaskRef) => go(`/item/${r.item.id}?open=${r.block.id}`);
 
 /** A task card for Today. */
 export function TaskCard({ task: r, onMore }: { task: TaskRef; onMore: (r: TaskRef) => void }) {

@@ -5,7 +5,9 @@ import { getItem, getList, itemName, repeatBlocks, stats, taskTitle } from '../c
 import { formatCount } from '../core/schedule';
 import type { Completion } from '../core/types';
 import { useData } from '../store/store';
-import { Avatar, colorVars, doneTime, Empty } from './parts';
+import { paidByMonth } from '../core/money';
+import { Avatar, colorVars, doneTime, Empty, money } from './parts';
+import { MONTH_NAMES } from '../core/dates';
 import { back, go } from './router';
 
 function Stat({ value, label }: { value: string; label: string }) {
@@ -23,6 +25,7 @@ export function History() {
   const [listId, setListId] = useState<string>('all');
   const [limit, setLimit] = useState(60);
   const s = stats(d);
+  const paid = paidByMonth(d).slice(0, 6);
 
   const entries = d.completions
     .filter((c) => {
@@ -53,6 +56,22 @@ export function History() {
         <Stat value={s.onTime === null ? '–' : `${Math.round(s.onTime * 100)}%`} label="on time" />
         <Stat value={`${s.streak}🔥`} label={s.streak === 1 ? 'day streak' : 'days streak'} />
       </div>
+
+      {paid.length > 0 && (
+        <>
+          <h2 class="sec">Paid per month</h2>
+          <div class="panel">
+            {paid.map(([m, v]) => (
+              <div class="field" key={m}>
+                <label>
+                  {MONTH_NAMES[Number(m.slice(5)) - 1]} {m.slice(0, 4)}
+                </label>
+                <span class="val">{money(v)}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
 
       {s.top.length > 0 && (
         <>
@@ -115,6 +134,7 @@ export function History() {
                     {c.kind === 'skip' && ' · skipped'}
                     {late && ' · late'}
                     {c.reading !== undefined && block.schedule.mode === 'count' && ` · ${formatCount(c.reading, block.schedule.unit)}`}
+                    {c.amount ? ` · ${money(c.amount)}` : ''}
                   </div>
                   {c.note && <div class="t2" style={{ opacity: 1 }}>📝 {c.note}</div>}
                 </div>

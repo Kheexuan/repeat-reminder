@@ -163,6 +163,15 @@ export function Settings() {
         </div>
       )}
 
+      <h2 class="sec">Money</h2>
+      <div class="panel">
+        <div class="field">
+          <label>Currency symbol</label>
+          <input value={s.currency ?? '$'} maxLength={4} placeholder="$" onInput={(e) => set({ currency: (e.target as HTMLInputElement).value.trim() || undefined })} />
+        </div>
+      </div>
+      <div class="hint" style={{ padding: '6px 22px 0' }}>Shown on bills and costs, e.g. $, RM, S$, €.</div>
+
       <h2 class="sec">Backup</h2>
       <div class="panel">
         <div class="hint" style={{ paddingTop: '10px' }}>

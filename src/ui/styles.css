@@ -299,3 +299,54 @@ h4.mini { margin: 12px 2px 6px; font-size: 14px; color: var(--muted); font-weigh
 .taskpanel .actions button.on { background: var(--ink); color: var(--bg); }
 .history-list.inner { margin: 0 0 8px; background: var(--bg); padding: 2px 10px; }
 .sec-link { padding: 0; font-size: inherit; }
+
+/* ---------- Task panel, tidied ---------- */
+.quick3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.quick3 button { border: 0; background: var(--bg); color: var(--ink); border-radius: 14px; padding: 10px 4px 9px; font-size: 13px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 3px; white-space: nowrap; }
+.quick3 button span { font-size: 19px; line-height: 1; }
+.quick3 button.on { background: var(--ink); color: var(--bg); }
+.optlist { background: var(--bg); border-radius: 14px; margin: -2px 0 10px; overflow: hidden; }
+.optlist button { display: block; width: 100%; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.optlist button:last-child { border-bottom: 0; }
+.setgroup { background: var(--bg); border-radius: 14px; overflow: hidden; margin-bottom: 4px; }
+.setrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; box-sizing: border-box; }
+.setgroup > .setrow:last-child { border-bottom: 0; }
+.setrow .lbl { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.setrow .val { flex: 1; min-width: 0; text-align: right; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setrow .chev { color: var(--muted); font-weight: 800; width: 12px; text-align: center; }
+.setrow input[type='date'], .setrow input[type='number'] { flex: 1; border: 0; background: transparent; outline: none; font-size: 16px; text-align: right; min-width: 0; color: var(--ink); padding: 10px 0; }
+.setgroup .setpanel { padding: 10px 12px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--card) 50%, var(--bg)); }
+.setgroup .setpanel .field, .setgroup .setpanel .chipset button, .setgroup .setpanel .daygrid button { background: var(--card); }
+.setgroup .setpanel .chipset button.on, .setgroup .setpanel .daygrid button.on { background: var(--ink); color: var(--bg); }
+.switch { appearance: none; -webkit-appearance: none; width: 46px; height: 28px; border-radius: 14px; background: color-mix(in srgb, var(--muted) 40%, transparent); position: relative; flex-shrink: 0; margin: 0; transition: background .2s; cursor: pointer; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .2s; box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+.switch:checked { background: var(--green); }
+.switch:checked::after { transform: translateX(18px); }
+.val.muted { color: var(--muted); }
+
+.setrow input.amt { flex: 0 0 90px; border: 0; background: transparent; outline: none; font-size: 16px; text-align: right; color: var(--ink); padding: 10px 0; font-weight: 600; }
+.setrow .val + input.amt { margin-left: -6px; }
+
+/* ---------- Today, simpler ---------- */
+.duecard { align-items: center; }
+.duecard .t2.amt { font-weight: 700; margin-top: 2px; }
+.duecard .done-btn { padding: 12px 14px; min-width: 84px; transition: transform .15s; }
+.duecard .done-btn:active { transform: scale(0.94); }
+.done-btn.busy { background: var(--green); opacity: .7; }
+.moneybar { display: flex; align-items: center; gap: 12px; width: calc(100% - 32px); margin: 0 16px 12px; border: 0; border-radius: var(--radius); background: var(--card); color: var(--ink); padding: 12px 14px; text-align: left; font: inherit; }
+.moneybar .emo { font-size: 22px; }
+.moneybar .txt { flex: 1; display: flex; flex-direction: column; line-height: 1.3; }
+.moneybar .txt span { color: var(--muted); font-size: 14px; font-weight: 600; }
+.moneybar .chev, .uprow .chev { color: var(--muted); font-weight: 800; }
+.uplist { margin: 0 16px; background: var(--card); border-radius: var(--radius); overflow: hidden; }
+.upday { display: flex; border-bottom: 1px solid var(--line); }
+.upday:last-child { border-bottom: 0; }
+.upwhen { width: 84px; flex-shrink: 0; padding: 13px 0 0 14px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.uprows { flex: 1; min-width: 0; }
+.uprow { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; padding: 11px 14px 11px 4px; min-height: 46px; border-bottom: 1px solid var(--line); }
+.uplist > .uprow { padding-left: 14px; }
+.uprows .uprow:last-child, .uplist > .uprow:last-child { border-bottom: 0; }
+.uprow .emo { font-size: 18px; width: 22px; text-align: center; flex-shrink: 0; }
+.uprow .t { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uprow .v { color: var(--muted); font-weight: 700; font-size: 14px; white-space: nowrap; }
+.duecard .t1 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }

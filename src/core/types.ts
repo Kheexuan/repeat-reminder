@@ -74,6 +74,8 @@ export interface TaskState {
   paused?: boolean;
   /** Count mode: the reading when it was last done. */
   doneAt?: number;
+  /** The usual amount it costs (a bill, a vet visit). Logged when it's done. */
+  amount?: number;
   /** Count mode: logged readings, oldest first (last ~12 kept). */
   readings?: Reading[];
 }
@@ -105,6 +107,8 @@ export interface Completion {
   note?: string;
   /** Count mode: the reading when done. */
   reading?: number;
+  /** What it cost this time. */
+  amount?: number;
   /** Snapshot so undo can restore the task exactly. */
   prev?: TaskState;
 }
@@ -120,6 +124,8 @@ export interface Settings {
   theme: 'system' | 'light' | 'dark';
   /** Holiday mode: no reminders before this day. */
   vacationUntil?: Day | null;
+  /** Money symbol, '$' by default. */
+  currency?: string;
   /** When a backup was last saved from this phone. */
   lastBackupAt?: number;
   lastSyncAt?: number;

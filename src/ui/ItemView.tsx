@@ -2,18 +2,20 @@ import { useEffect, useState } from 'preact/hooks';
 import { addToDay, formatDay, toDay, today } from '../core/dates';
 import {
   allTasks, deleteCompletion, deleteItem, duplicateItem, getItem, getList, historyFor, itemName, logItemReading, moveItemBlock, removeItemBlock, setArchived, setCompletionNote,
-  setNextDue, setNextReading, setPaused, setTaskSchedule, setTaskTimes, slotTimes, taskTimes, updateItemBlock, type TaskRef,
+  setCompletionAmount, setNextDue, setNextReading, setPaused, setTaskAmount, setTaskSchedule, setTaskTimes, slotTimes, taskTimes, updateItemBlock, type TaskRef,
 } from '../core/ops';
 import { describeSchedule, formatCount, latestReading, usageRate } from '../core/schedule';
 import { ITEM_EMOJIS } from '../core/templates';
 import type { Block, Completion, RepeatBlock } from '../core/types';
-import { deletePhoto, useData, update } from '../store/store';
+import { deletePhoto, getData, useData, update } from '../store/store';
 import { AddBlockSheet, EmojiRow } from './AddBlock';
 import { Chips, NextPicker, ScheduleEditor, TimesPicker } from './ScheduleEditor';
 import { BlockValueInput } from './fields';
-import { Avatar, colorVars, doneTime, Empty, markDone, Seg, timesWord, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
+import { amountOf, Avatar, colorVars, doneTime, Empty, markDone, money, showsMoney, timesWord, Sheet, snooze, snoozeOptions, TaskStatus } from './parts';
 import { back, canGoBack, go, replace } from './router';
 import { toast } from './toast';
+
+const cur = () => getData().settings.currency || '$';
 
 /** Asks for a note (and the reading, for count tasks) when marking done. */
 function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: () => void }) {
@@ -21,6 +23,8 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
   const last = latestReading(r.task)?.value;
   const [reading, setReading] = useState<string>(last !== undefined ? String(last) : '');
   const [note, setNote] = useState('');
+  const usual = amountOf(r);
+  const [amount, setAmount] = useState(usual !== undefined ? String(usual) : '');
   const t = today();
   const [day, setDay] = useState(t);
   const [picking, setPicking] = useState(false);
@@ -29,6 +33,7 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
     if (open) {
       setReading(last !== undefined ? String(last) : '');
       setNote('');
+      setAmount(usual !== undefined ? String(usual) : '');
       setDay(today());
       setPicking(false);
     }
@@ -60,6 +65,12 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
           </div>
         )}
         {day < t && r.schedule.mode === 'after' && <div class="hint">The next one is counted from that day.</div>}
+        {showsMoney(r) && (
+          <div class="field">
+            <span class="lbl">Amount paid ({cur()})</span>
+            <input type="number" inputMode="decimal" placeholder="Optional" value={amount} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />
+          </div>
+        )}
         <div class="field col">
           <label>Note (optional)</label>
           <textarea rows={2} placeholder="e.g. used half-strength feed" value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
@@ -68,7 +79,7 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
           class="btn block"
           disabled={bad}
           onClick={() => {
-            markDone(r, 'done', { note, reading: isCount ? value : undefined, day });
+            markDone(r, 'done', { note, reading: isCount ? value : undefined, day, amount: amount === '' ? 0 : Number(amount) || 0 });
             onClose();
           }}
         >
@@ -81,7 +92,8 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
 
 function NoteSheet({ c, onClose }: { c: Completion | null; onClose: () => void }) {
   const [note, setNote] = useState('');
-  useEffect(() => setNote(c?.note ?? ''), [c?.id]);
+  const [amount, setAmount] = useState('');
+  useEffect(() => (setNote(c?.note ?? ''), setAmount(c?.amount ? String(c.amount) : '')), [c?.id]);
   return (
     <Sheet open={!!c} onClose={onClose} title={c ? `${c.kind === 'done' ? 'Done' : 'Skipped'} ${formatDay(toDay(new Date(c.at)), today())}` : ''}>
       {c && (
@@ -90,6 +102,12 @@ function NoteSheet({ c, onClose }: { c: Completion | null; onClose: () => void }
             <label>Note</label>
             <textarea rows={3} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
           </div>
+          {c.kind === 'done' && (
+            <div class="field">
+              <span class="lbl">Amount paid ({cur()})</span>
+              <input type="number" inputMode="decimal" placeholder="None" value={amount} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />
+            </div>
+          )}
           <div class="row-btns" style={{ padding: 0 }}>
             <button
               class="btn soft"
@@ -104,7 +122,7 @@ function NoteSheet({ c, onClose }: { c: Completion | null; onClose: () => void }
             <button
               class="btn"
               onClick={() => {
-                update((x) => setCompletionNote(x, c.id, note));
+                update((x) => (setCompletionNote(x, c.id, note), setCompletionAmount(x, c.id, Number(amount) || undefined)));
                 onClose();
               }}
             >
@@ -151,84 +169,52 @@ function ReadingBox({ r }: { r: TaskRef }) {
 }
 
 
-/** Everything for one task, opened in place under it: when next, do it another way, how often, its own history. */
+/** Everything for one task, opened in place under it: quick actions, its settings in one group, its own history. */
 function TaskPanel({ r, onDoneNote, onPickHistory }: { r: TaskRef; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
   const d = useData();
   const t = today();
   const [icons, setIcons] = useState(false);
   const [snoozing, setSnoozing] = useState(false);
-  const [part, setPart] = useState<null | 'often' | 'times' | 'name'>(null);
+  type Part = 'next' | 'often' | 'times' | 'name';
+  const [part, setPart] = useState<null | Part>(null);
   const isCount = r.schedule.mode === 'count';
   const isOnce = r.schedule.mode === 'once';
   const canAct = !r.task.paused && (r.task.nextDue || isCount);
   const setBlock = (patch: Partial<RepeatBlock>) => update((x) => updateItemBlock(x, r.item.id, { ...r.block, ...patch }));
   const times = taskTimes(d, r.block, r.task);
-  const toggle = (p: 'often' | 'times' | 'name') => setPart(part === p ? null : p);
+  const toggle = (p: Part) => setPart(part === p ? null : p);
+  const dayText = (v: string) => (v === t ? 'Today' : formatDay(v, t));
   // A row that opens its settings underneath.
-  const Row = ({ p, label, value }: { p: 'often' | 'times' | 'name'; label: string; value: string }) => (
-    <button type="button" class={`field setrow${part === p ? ' open' : ''}`} onClick={() => toggle(p)}>
+  const Row = ({ p, label, value }: { p: Part; label: string; value: string }) => (
+    <button type="button" class={`setrow${part === p ? ' open' : ''}`} onClick={() => toggle(p)}>
       <span class="lbl">{label}</span>
       <span class="val">{value}</span>
       <span class="chev">{part === p ? '▾' : '›'}</span>
     </button>
   );
+  const showNext = r.task.nextDue && !isCount && !isOnce && !r.task.paused;
   return (
     <div class="taskpanel" onClick={(e) => e.stopPropagation()}>
-      {r.task.nextDue && !isCount && !isOnce && !r.task.paused && (
-        <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
-      )}
-      {isOnce && (
-        <div class="field">
-          <span class="lbl">Date</span>
-          <input
-            type="date"
-            value={r.schedule.mode === 'once' ? r.schedule.date ?? '' : ''}
-            onInput={(e) => {
-              const v = (e.target as HTMLInputElement).value;
-              const s0 = r.schedule.mode === 'once' ? r.schedule : null;
-              if (s0) update((x) => setTaskSchedule(x, r.item.id, r.block.id, { ...s0, date: v || undefined }));
-            }}
-          />
-        </div>
-      )}
-      {isCount && r.schedule.mode === 'count' && (
-        <div class="field">
-          <span class="lbl">Next one at{r.schedule.unit ? ` (${r.schedule.unit})` : ''}</span>
-          <input
-            type="number"
-            inputMode="decimal"
-            placeholder="e.g. 60,000"
-            key={r.task.doneAt}
-            defaultValue={r.task.doneAt !== undefined ? String(r.task.doneAt + r.schedule.every) : ''}
-            enterKeyHint="done"
-            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-            onBlur={(e) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              if ((e.target as HTMLInputElement).value !== '' && Number.isFinite(v)) update((x) => setNextReading(x, r.item.id, r.block.id, v));
-            }}
-          />
-        </div>
-      )}
-
       {canAct && (
-        <div class="actions">
-          <button type="button" onClick={onDoneNote}>
-            ✏️ {isCount ? 'Done, with reading' : 'Done earlier'}
-          </button>
+        <div class="quick3">
           {r.task.nextDue && (
             <button type="button" class={snoozing ? 'on' : ''} onClick={() => setSnoozing(!snoozing)}>
-              💤 Snooze
+              <span>💤</span>Snooze
             </button>
           )}
           {!isCount && (
             <button type="button" onClick={() => markDone(r, 'skip')}>
-              ⏭️ Skip
+              <span>⏭️</span>Skip
             </button>
           )}
+          <button type="button" onClick={onDoneNote}>
+            <span>✏️</span>
+            {isCount ? 'Add reading' : 'Done earlier'}
+          </button>
         </div>
       )}
       {snoozing && (
-        <div class="actions">
+        <div class="optlist">
           {snoozeOptions().map((o) => (
             <button type="button" key={o.label} onClick={() => (snooze(r, o.until), setSnoozing(false))}>
               {o.label}
@@ -237,34 +223,101 @@ function TaskPanel({ r, onDoneNote, onPickHistory }: { r: TaskRef; onDoneNote: (
         </div>
       )}
 
-      <Row p="often" label={isOnce ? 'Heads-up' : 'How often'} value={isOnce ? describeSchedule(r.schedule, t).replace(/^.* · /, '') : scheduleText(r)} />
-      {part === 'often' && (
-        <div class="setpanel">
-          <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
-        </div>
-      )}
-      {!isCount && <Row p="times" label={times.length > 1 ? 'Times' : 'Time'} value={times.join(' · ')} />}
-      {part === 'times' && (
-        <div class="setpanel">
-          <TimesPicker times={times} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />
-        </div>
-      )}
-      <Row p="name" label="Name and icon" value={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`} />
-      {part === 'name' && (
-        <div class="setpanel">
-          <div class="field">
-            <button type="button" class="emo-btn" aria-label="Change icon" onClick={() => setIcons(!icons)}>
-              {r.block.emoji ?? '🔁'}
-            </button>
-            <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
+      <div class="setgroup">
+        {showNext && <Row p="next" label="Next one" value={dayText(r.task.nextDue!)} />}
+        {part === 'next' && showNext && (
+          <div class="setpanel">
+            <NextPicker bare value={r.task.nextDue!} onChange={(v) => v && (update((x) => setNextDue(x, r.item.id, r.block.id, v)), setPart(null))} />
           </div>
-          {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
-        </div>
-      )}
-      <div class="field">
-        <span class="lbl">Reminders</span>
-        <span style={{ flex: 1 }} />
-        <Seg value={r.task.paused ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Paused']]} onChange={(v) => update((x) => setPaused(x, r.item.id, r.block.id, v === 'off'))} />
+        )}
+        {isOnce && (
+          <label class="setrow">
+            <span class="lbl">Date</span>
+            <input
+              type="date"
+              value={r.schedule.mode === 'once' ? r.schedule.date ?? '' : ''}
+              onInput={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                const s0 = r.schedule.mode === 'once' ? r.schedule : null;
+                if (s0) update((x) => setTaskSchedule(x, r.item.id, r.block.id, { ...s0, date: v || undefined }));
+              }}
+            />
+          </label>
+        )}
+        {isCount && r.schedule.mode === 'count' && (
+          <label class="setrow">
+            <span class="lbl">Next one at{r.schedule.unit ? ` (${r.schedule.unit})` : ''}</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              placeholder="e.g. 60,000"
+              key={r.task.doneAt}
+              defaultValue={r.task.doneAt !== undefined ? String(r.task.doneAt + r.schedule.every) : ''}
+              enterKeyHint="done"
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              onBlur={(e) => {
+                const v = Number((e.target as HTMLInputElement).value);
+                if ((e.target as HTMLInputElement).value !== '' && Number.isFinite(v)) update((x) => setNextReading(x, r.item.id, r.block.id, v));
+              }}
+            />
+          </label>
+        )}
+
+        <Row p="often" label={isOnce ? 'Heads-up' : 'How often'} value={isOnce ? describeSchedule(r.schedule, t).replace(/^.* · /, '') : scheduleText(r)} />
+        {part === 'often' && (
+          <div class="setpanel">
+            <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
+          </div>
+        )}
+        {!isCount && <Row p="times" label={times.length > 1 ? 'Times' : 'Time'} value={times.join(' · ')} />}
+        {part === 'times' && (
+          <div class="setpanel">
+            <TimesPicker times={times} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />
+          </div>
+        )}
+        <Row p="name" label="Name and icon" value={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`} />
+        {part === 'name' && (
+          <div class="setpanel">
+            <div class="field">
+              <button type="button" class="emo-btn" aria-label="Change icon" onClick={() => setIcons(!icons)}>
+                {r.block.emoji ?? '🔁'}
+              </button>
+              <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
+            </div>
+            {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
+          </div>
+        )}
+        {showsMoney(r) && (
+          <label class="setrow">
+            <span class="lbl">{r.list.kind === 'bills' ? 'Amount' : 'Usual cost'}</span>
+            <span class="val">{cur()}</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              class="amt"
+              placeholder="None"
+              key={String(amountOf(r))}
+              defaultValue={amountOf(r) !== undefined ? String(amountOf(r)) : ''}
+              enterKeyHint="done"
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              onBlur={(e) => {
+                const v = (e.target as HTMLInputElement).value;
+                const n = v === '' ? undefined : Number(v);
+                if (n === undefined || Number.isFinite(n)) update((x) => setTaskAmount(x, r.item.id, r.block.id, n));
+              }}
+            />
+          </label>
+        )}
+        <label class="setrow">
+          <span class="lbl">Reminders</span>
+          <span class="val muted">{r.task.paused ? 'Paused' : 'On'}</span>
+          <input
+            type="checkbox"
+            class="switch"
+            checked={!r.task.paused}
+            onChange={(e) => update((x) => setPaused(x, r.item.id, r.block.id, !(e.target as HTMLInputElement).checked))}
+          />
+        </label>
       </div>
 
       <h4 class="mini">History</h4>
@@ -300,7 +353,7 @@ function TaskRow({ r, editing, first, last, open, onOpen, onDone, onDoneNote, on
   const isCount = r.schedule.mode === 'count';
   const canAct = !r.task.paused && (r.task.nextDue || isCount);
   return (
-    <div class={`taskbox tap${open ? ' open' : ''}`} onClick={editing ? undefined : onOpen}>
+    <div id={'task-' + r.block.id} class={`taskbox tap${open ? ' open' : ''}`} onClick={editing ? undefined : onOpen}>
       <div class="head">
         <span class="emo">{r.block.emoji ?? '🔁'}</span>
         <div class="txt" style={{ flex: 1, minWidth: 0 }}>
@@ -370,6 +423,7 @@ function HistoryList({ itemId, blockId, name, onPick }: { itemId: string; blockI
                 {b?.label || name}
               </b>
               {c.reading !== undefined && ` · ${formatCount(c.reading, unit)}`}
+              {c.amount ? ` · ${money(c.amount)}` : ''}
               {c.kind === 'done' && c.dueWas && day > c.dueWas && <em> · late</em>}
               {c.note && <small>📝 {c.note}</small>}
             </span>
@@ -389,19 +443,20 @@ function HistoryList({ itemId, blockId, name, onPick }: { itemId: string; blockI
   );
 }
 
-export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: string | null; openAdd?: boolean }) {
+export function ItemView({ id, doneBlock, openBlock, openAdd }: { id: string; doneBlock?: string | null; openBlock?: string | null; openAdd?: boolean }) {
   const d = useData();
   const item = getItem(d, id);
   const list = item && getList(d, item.listId);
   const [sheet, setSheet] = useState<null | 'menu' | 'icon' | 'add' | 'rename'>(openAdd ? 'add' : null);
-  const [open, setOpen] = useState<string | null>(null); // task sheet, by block id
+  const [open, setOpen] = useState<string | null>(openBlock ?? null); // task opened in place, by block id
   const [doneFor, setDoneFor] = useState<string | null>(doneBlock ?? null);
   const [noteFor, setNoteFor] = useState<Completion | null>(null);
   const [editing, setEditing] = useState(false);
   const [newName, setNewName] = useState('');
   // Clear ?done= so going back and forth doesn't reopen the sheet.
   useEffect(() => {
-    if (doneBlock || openAdd) history.replaceState(null, '', `#/item/${id}`);
+    if (doneBlock || openAdd || openBlock) history.replaceState(null, '', `#/item/${id}`);
+    if (openBlock) setTimeout(() => document.getElementById('task-' + openBlock)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 50);
   }, []);
   if (!item || !list)
     return (

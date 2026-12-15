@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { getItem, getList, itemName } from '../core/ops';
 import { useData } from '../store/store';
+import { OnceForm } from './fields';
 import { ListSettings } from './ListSettings';
 import { Calendar } from './Calendar';
 import { History } from './History';
@@ -28,15 +29,32 @@ function useTheme(theme: 'system' | 'light' | 'dark') {
   }, [theme]);
 }
 
+/** "Remind me once" from the + button. */
+function OnceSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Remind me once">
+      <div style={{ padding: '0 16px' }}>{open && <OnceForm onDone={onClose} />}</div>
+    </Sheet>
+  );
+}
+
 /** The + button: add to a list, or make a new one. */
-function AddSheet({ open, onClose, currentListId, itemId }: { open: boolean; onClose: () => void; currentListId?: string; itemId?: string }) {
+function AddSheet({ open, onClose, onOnce, currentListId, itemId }: { open: boolean; onClose: () => void; onOnce: () => void; currentListId?: string; itemId?: string }) {
   const d = useData();
   const item = itemId ? getItem(d, itemId) : undefined;
   const itemList = item && getList(d, item.listId);
   if (itemList) currentListId = itemList.id;
-  const lists = [...d.lists].sort((a, b) => (a.id === currentListId ? -1 : b.id === currentListId ? 1 : a.order - b.order));
+  const lists = d.lists.filter((l) => l.kind !== 'oneoff').sort((a, b) => (a.id === currentListId ? -1 : b.id === currentListId ? 1 : a.order - b.order));
   return (
     <Sheet open={open} onClose={onClose} title="Add">
+      <div class="menu" style={{ marginBottom: '14px' }}>
+        <button onClick={() => (onClose(), onOnce())}>
+          <span class="emo">⏰</span>
+          <span>
+            Remind me once<small>Something to do one time only</small>
+          </span>
+        </button>
+      </div>
       {item && itemList && (
         <div class="menu" style={{ marginBottom: '14px' }}>
           <button onClick={() => (onClose(), go(`/item/${item.id}?addblock=1&t=${Date.now()}`))}>
@@ -103,6 +121,7 @@ export function App() {
   useClock();
   const route = useRoute();
   const [adding, setAdding] = useState(false);
+  const [once, setOnce] = useState(false);
   useTheme(d.settings.theme);
   const [p0, p1, p2] = route.parts;
 
@@ -111,7 +130,7 @@ export function App() {
   if (p0 === 'lists') page = <Lists />;
   else if (p0 === 'list' && p1 && p2 === 'edit') (page = <ListSettings id={p1} isNew={route.query.has('new')} />), (tab = 'lists');
   else if (p0 === 'list' && p1) (page = <ListView key={p1 + (route.query.get('t') ?? '')} id={p1} openAdd={route.query.has('add')} />), (tab = 'lists');
-  else if (p0 === 'item' && p1) (page = <ItemView key={p1 + (route.query.get('t') ?? '')} id={p1} doneBlock={route.query.get('done')} openAdd={route.query.has('addblock')} />), (tab = 'lists');
+  else if (p0 === 'item' && p1) (page = <ItemView key={p1 + (route.query.get('t') ?? '')} id={p1} doneBlock={route.query.get('done')} openBlock={route.query.get('open')} openAdd={route.query.has('addblock')} />), (tab = 'lists');
   else if (p0 === 'new') (page = <NewList />), (tab = 'lists');
   else if (p0 === 'settings') page = <Settings />;
   else if (p0 === 'calendar') page = <Calendar />;
@@ -138,7 +157,8 @@ export function App() {
           <span class="ic">⚙️</span>Me
         </button>
       </nav>
-      <AddSheet open={adding} onClose={() => setAdding(false)} currentListId={p0 === 'list' ? p1 : undefined} itemId={p0 === 'item' ? p1 : undefined} />
+      <OnceSheet open={once} onClose={() => setOnce(false)} />
+      <AddSheet open={adding} onClose={() => setAdding(false)} onOnce={() => setOnce(true)} currentListId={p0 === 'list' ? p1 : undefined} itemId={p0 === 'item' ? p1 : undefined} />
       <Toast />
     </div>
   );

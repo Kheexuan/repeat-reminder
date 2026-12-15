@@ -32,12 +32,13 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'pets', name: 'Pets', emoji: '🐶', color: 'peach', itemWord: 'pet',
-    blurb: 'Flea medicine, vet visits and birthdays',
+    blurb: 'Flea medicine, vaccines, vet visits — and what they cost',
     blocks: [
       { type: 'text', label: 'Name', title: true },
       { type: 'photo', label: 'Photo' },
       { type: 'repeat', label: 'Flea medicine', emoji: '💊', schedule: { mode: 'fixed', freq: 'monthly', day: 1 } },
       { type: 'repeat', label: 'Vet check-up', emoji: '🩺', schedule: { mode: 'after', every: 1, unit: 'year' } },
+      { type: 'repeat', label: 'Vaccination', emoji: '💉', schedule: { mode: 'after', every: 1, unit: 'year' } },
       { type: 'date', label: 'Birthday' },
     ],
   },
@@ -73,10 +74,9 @@ export const TEMPLATES: Template[] = [
   },
   {
     key: 'bills', name: 'Bills & renewals', emoji: '🧾', color: 'butter', itemWord: 'bill',
-    blurb: 'Monthly bills, subscriptions, passport, licence',
+    blurb: 'Monthly bills and renewals, with a total for the month',
     blocks: [
       { type: 'text', label: 'Name', title: true },
-      { type: 'number', label: 'Amount' },
       { type: 'repeat', label: 'Pay', emoji: '💳', schedule: { mode: 'fixed', freq: 'monthly', day: 1 } },
       { type: 'note', label: 'Note' },
     ],
@@ -143,6 +143,7 @@ export const TASK_SUGGESTIONS: Record<string, Suggestion[]> = {
   car: [km('Oil change', '🛢️', 10000), km('Tyre rotation', '🛞', 10000), km('Air filter', '🌀', 20000), km('Brake check', '🛑', 20000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Battery check', '🔋', 6, 'month'), after('Wiper blades', '🌧️', 1, 'year'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍'), once('Licence renewal', '🪪')],
   meds: [daily('Take', '💊'), after('Refill', '🏥', 30, 'day'), after('Check stock', '📦', 2, 'week'), after('Doctor visit', '🩺', 6, 'month'), after('Blood test', '🩸', 6, 'month'), once('Prescription renewal', '📄'), once('Expiry date', '⏳')],
   bills: [monthly('Pay', '💳'), once('Renew', '📄'), once('Free trial ends', '⏰'), once('Price goes up', '📈'), after('Review', '🔍', 1, 'year')],
+  oneoff: [once('Remind me', '⏰')],
   blank: [after('Clean', '🧽', 1, 'week'), after('Check', '👀', 1, 'month'), monthly('Pay', '💳'), once('Renew', '📄'), after('Replace', '🔄', 6, 'month'), after('Check-up', '🩺', 1, 'year')],
 };
 
@@ -166,6 +167,6 @@ export const INFO_SUGGESTIONS: Record<string, InfoSuggestion[]> = {
   home: [pick('Room', '🚪', ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Outside']), pick('Who does it', '🙋', ['Me', 'Partner', 'Kids', 'Everyone']), num('Minutes it takes', '⏱️', 'min'), note('Supplies needed', '🧴')],
   car: [photo, text('Plate number', '🔢'), text('Model', '🚗', 'e.g. Mazda 3, 2019'), text('Insurance company', '🛡️'), text('Policy number', '📄'), text('Tyre size', '🛞', 'e.g. 205/55 R16'), pick('Fuel', '⛽', ['Petrol', 'Diesel', 'Hybrid', 'Electric']), text('Workshop', '🔧', 'Name and phone')],
   meds: [text('Dose', '💊', 'e.g. 1 tablet, 500 mg'), pick('Take it', '🍽️', ['Before food', 'With food', 'After food', 'Any time']), num('Pills left', '📦'), text('Prescribed by', '🩺'), text('Pharmacy', '🏥'), date('Expires on', '⏳'), note('Side effects & notes', '🗒️')],
-  bills: [num('Amount', '💰'), pick('Pay with', '💳', ['Card', 'Bank transfer', 'Auto-debit', 'Cash']), text('Account or reference', '🔖'), text('Website or app', '🌐'), date('Started on', '📅'), note('Note', '🗒️')],
+  bills: [pick('Pay with', '💳', ['Card', 'Bank transfer', 'Auto-debit', 'Cash']), text('Account or reference', '🔖'), text('Website or app', '🌐'), date('Started on', '📅'), note('Note', '🗒️')],
   blank: [photo, text('Text', '📝'), num('Number', '🔢'), date('Date', '📅'), note('Note', '🗒️')],
 };

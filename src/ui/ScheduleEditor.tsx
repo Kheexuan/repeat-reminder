@@ -309,10 +309,10 @@ export function TimesPicker({ times, onChange }: { times: string[]; onChange: (t
 const ordinalWord = (i: number) => ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'][i] ?? `${i + 1}th`;
 
 /** When the next one is: as planned, or a quick pick, or any date. */
-export function NextPicker({ value, auto, onChange }: { value?: Day; auto?: Day; onChange: (d: Day | undefined) => void }) {
+export function NextPicker({ value, auto, bare, onChange }: { value?: Day; auto?: Day; bare?: boolean; onChange: (d: Day | undefined) => void }) {
   const t = today();
   const [picking, setPicking] = useState(false);
-  const quick: [number, string][] = [[0, 'Today'], [1, 'Tomorrow'], [2, 'In 2 days'], [3, 'In 3 days'], [7, 'In a week'], [14, 'In 2 weeks']];
+  const quick: [number, string][] = bare ? [[0, 'Today'], [1, 'Tomorrow'], [3, 'In 3 days'], [7, 'In a week']] : [[0, 'Today'], [1, 'Tomorrow'], [2, 'In 2 days'], [3, 'In 3 days'], [7, 'In a week'], [14, 'In 2 weeks']];
   const days = quick.map(([n]) => addToDay(t, n, 'day'));
   const opts: Opt<string>[] = [];
   if (auto) opts.push(['auto', `As planned · ${auto === t ? 'today' : formatDay(auto, t)}`]);
@@ -321,7 +321,7 @@ export function NextPicker({ value, auto, onChange }: { value?: Day; auto?: Day;
   const current = picking ? 'pick' : value === undefined ? 'auto' : days.includes(value) && value !== auto ? value : value === auto ? 'auto' : 'pick';
   return (
     <div>
-      <h4 class="mini">Next one{(value ?? auto) ? ` · ${(value ?? auto) === t ? 'today' : formatDay((value ?? auto)!, t)}` : ''}</h4>
+      {!bare && <h4 class="mini">Next one{(value ?? auto) ? ` · ${(value ?? auto) === t ? 'today' : formatDay((value ?? auto)!, t)}` : ''}</h4>}
       <Chips
         value={current}
         options={opts}
