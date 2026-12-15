@@ -284,8 +284,8 @@ function TaskPanel({ r, onDoneNote, onPickHistory }: { r: TaskRef; onDoneNote: (
             </button>
           )}
           <button type="button" onClick={onDoneNote}>
-            <span>✏️</span>
-            {isCount ? 'Add reading' : 'Done earlier'}
+            <span>{isCount ? '✏️' : '✅'}</span>
+            {isCount ? 'Add reading' : 'Mark done'}
           </button>
         </div>
       )}
@@ -425,9 +425,7 @@ function scheduleText(r: TaskRef): string {
   return daily ? `${w[0].toUpperCase()}${w.slice(1)} a day` : `${base} · ${w} that day`;
 }
 
-function TaskRow({ r, editing, first, last, open, onOpen, onDone, onDoneNote, onPickHistory }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; open: boolean; onOpen: () => void; onDone: () => void; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
-  const isCount = r.schedule.mode === 'count';
-  const canAct = !r.task.paused && (r.task.nextDue || isCount);
+function TaskRow({ r, editing, first, last, open, onOpen, onDoneNote, onPickHistory }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; open: boolean; onOpen: () => void; onDone: () => void; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
   return (
     <div id={'task-' + r.block.id} class={`taskbox tap${open ? ' open' : ''}`} onClick={editing ? undefined : onOpen}>
       <div class="head">
@@ -437,15 +435,7 @@ function TaskRow({ r, editing, first, last, open, onOpen, onDone, onDoneNote, on
           <div class="t2">{scheduleText(r)}</div>
         </div>
         {!editing && <span class="chev-big" aria-hidden="true">{open ? '▾' : '›'}</span>}
-        {editing ? (
-          <BlockTools itemId={r.item.id} blockId={r.block.id} label={r.block.label} first={first} last={last} />
-        ) : (
-          canAct && !open && (
-            <button class="done-btn" onClick={(e) => (e.stopPropagation(), onDone())}>
-              ✓ Done
-            </button>
-          )
-        )}
+        {editing && <BlockTools itemId={r.item.id} blockId={r.block.id} label={r.block.label} first={first} last={last} />}
       </div>
       <TaskStatus r={r} />
       {!editing && r.schedule.mode === 'once' && !r.schedule.date && !r.task.paused && (

@@ -7,6 +7,7 @@
   --card: #ffffff;
   --field: #ffffff;
   --line: #eee4d4;
+  --edge: transparent;
   --green: #7cb36a;
   --amber: #f0a43a;
   --red: #e8604c;
@@ -21,9 +22,10 @@
   --ink: #f1e9dc;
   --muted: #a3967f;
   --faint: #4a4237;
-  --card: #2a2620;
-  --field: #2f2a23;
-  --line: #3a342b;
+  --card: #2b2721;
+  --field: #342f27;
+  --line: #4a4337;
+  --edge: #3f392f;
   --red-ink: #ff8a76;
   --shadow: 0 -4px 20px rgba(0, 0, 0, 0.4);
   color-scheme: dark;
@@ -51,7 +53,7 @@ button { cursor: pointer; }
 .sub { color: var(--muted); font-size: 14px; padding: 0 22px 12px; margin-top: -8px; }
 
 /* ---------- Cards ---------- */
-.card { margin: 0 16px 12px; border-radius: var(--radius); padding: 14px; display: flex; gap: 12px; align-items: center; background: var(--c-bg, var(--card)); position: relative; transition: transform .15s, opacity .3s; }
+.card { margin: 0 16px 12px; border-radius: var(--radius); padding: 14px; display: flex; gap: 12px; align-items: center; background: var(--c-bg, var(--card)); border: 1px solid var(--edge); position: relative; transition: transform .15s, opacity .3s; }
 .card.tap:active { transform: scale(0.98); }
 .card.leaving { opacity: 0; transform: scale(0.96); }
 :root[data-theme='dark'] .card { background: var(--c-dark, var(--card)); }
@@ -130,7 +132,7 @@ button { cursor: pointer; }
 .panel h4 { margin: 10px 0 4px; font-size: 15px; }
 
 /* ---------- Task rows in item view ---------- */
-.taskbox { background: var(--card); border-radius: var(--radius); margin: 0 16px 14px; padding: 14px; }
+.taskbox { background: var(--card); border-radius: var(--radius); margin: 0 16px 14px; padding: 14px; border: 1px solid var(--edge); }
 .taskbox .head { display: flex; align-items: center; gap: 10px; }
 .taskbox .head .emo { font-size: 24px; }
 .actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
@@ -288,7 +290,7 @@ h4.mini { margin: 12px 2px 6px; font-size: 14px; color: var(--muted); font-weigh
 
 /* ---------- Task opened in place ---------- */
 .taskbox .chev-big { color: var(--muted); font-size: 20px; font-weight: 800; width: 14px; text-align: center; }
-.taskbox.open { box-shadow: 0 0 0 2px var(--line) inset; }
+.taskbox.open { box-shadow: 0 0 0 2px var(--muted) inset; border-color: transparent; }
 .taskpanel { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); cursor: default; }
 .taskpanel h4.mini:first-child { margin-top: 0; }
 .taskpanel .chipset button, .taskpanel .daygrid button { background: var(--bg); }
@@ -308,7 +310,7 @@ h4.mini { margin: 12px 2px 6px; font-size: 14px; color: var(--muted); font-weigh
 .optlist { background: var(--bg); border-radius: 14px; margin: -2px 0 10px; overflow: hidden; }
 .optlist button { display: block; width: 100%; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; font-weight: 600; padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .optlist button:last-child { border-bottom: 0; }
-.setgroup { background: var(--bg); border-radius: 14px; overflow: hidden; margin-bottom: 4px; }
+.setgroup { background: var(--bg); border-radius: 14px; overflow: hidden; margin-bottom: 4px; border: 1px solid var(--edge); }
 .setrow { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 4px 14px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; box-sizing: border-box; }
 .setgroup > .setrow:last-child { border-bottom: 0; }
 .setrow .lbl { font-size: 15px; font-weight: 600; white-space: nowrap; }
