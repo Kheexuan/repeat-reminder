@@ -2,6 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { getItem, getList, itemName } from '../core/ops';
 import { useData } from '../store/store';
 import { OnceForm } from './fields';
+import { createList } from './NewList';
+import { BLANK, TEMPLATES } from '../core/templates';
 import { ListSettings } from './ListSettings';
 import { Calendar } from './Calendar';
 import { History } from './History';
@@ -86,11 +88,23 @@ function AddSheet({ open, onClose, onOnce, currentListId, itemId }: { open: bool
           </div>
         </>
       )}
+      <div class="hint" style={{ padding: '0 22px 8px' }}>
+        Start a new list
+      </div>
       <div class="menu">
-        <button onClick={() => (onClose(), go('/new'))}>
+        {TEMPLATES.map((t) => (
+          <button key={t.key} onClick={() => (onClose(), createList(t, go))}>
+            <span class="emo">{t.emoji}</span>
+            <span>
+              {t.name}
+              <small>{t.blurb}</small>
+            </span>
+          </button>
+        ))}
+        <button onClick={() => (onClose(), createList(BLANK, go))}>
           <span class="emo">🧱</span>
           <span>
-            New list<small>From a template or your own blocks</small>
+            Build your own<small>Start with a name, then add what you need</small>
           </span>
         </button>
       </div>
@@ -123,6 +137,12 @@ export function App() {
   const route = useRoute();
   const [adding, setAdding] = useState(false);
   const [once, setOnce] = useState(false);
+  // Other screens can open the + sheet (the empty Today points here).
+  useEffect(() => {
+    const open = () => setAdding(true);
+    window.addEventListener('open-add', open);
+    return () => window.removeEventListener('open-add', open);
+  }, []);
   useTheme(d.settings.theme);
   const [p0, p1, p2] = route.parts;
 

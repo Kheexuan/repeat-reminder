@@ -4,18 +4,21 @@ import { describeSchedule } from '../core/schedule';
 import { useData, update } from '../store/store';
 import { back, replace } from './router';
 
-/** The ready-made lists, one tap each. Also shown on an empty Today. */
-export function TemplateCards() {
-  const create = (t: Template) => {
-    const list = update((x) => {
+/** Makes a list from a template and opens it, ready to add the first item. */
+export function createList(t: Template, nav: (path: string) => void = replace) {
+  const list = update((x) => {
       const l = listFromTemplate(t, x.lists.length);
       // Avoid two lists with the same name.
       if (x.lists.some((o) => o.name === l.name)) l.name = `${l.name} ${x.lists.filter((o) => o.name.startsWith(t.name)).length + 1}`;
       x.lists.push(l);
       return l;
     });
-    replace(t === BLANK ? `/list/${list.id}/edit?new=1` : `/list/${list.id}?add=1`);
-  };
+  nav(t === BLANK ? `/list/${list.id}/edit?new=1` : `/list/${list.id}?add=1`);
+}
+
+/** The ready-made lists, one tap each. */
+export function TemplateCards() {
+  const create = (t: Template) => createList(t);
   return (
     <>
       {TEMPLATES.map((t) => (

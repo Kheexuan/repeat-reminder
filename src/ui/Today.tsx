@@ -7,7 +7,6 @@ import type { AppData } from '../core/types';
 import { isIOS, isStandalone, pushSupport, serverUrl } from '../notify/push';
 import { update, useData } from '../store/store';
 import { amountOf, Avatar, colorVars, markDone, money, openTask, quickDone, TaskStatus, urgency } from './parts';
-import { TemplateCards } from './NewList';
 import { go } from './router';
 function greeting(name: string) {
   const h = new Date().getHours();
@@ -83,9 +82,15 @@ export function Today() {
       <div class="page">
         <div class="hello">{greeting(d.settings.name)}</div>
         <InstallNotice hasData={false} onHide={() => rerender((n) => n + 1)} />
-        <h1 class="big">What do you want to keep up with?</h1>
-        <div class="sub">Pick one to start. Or tap + for a one-time reminder.</div>
-        <TemplateCards />
+        <div class="start">
+          <div class="emo">🌱</div>
+          <b>Nothing to do yet</b>
+          <p>Everything new starts from the + button: a list for plants, pets or bills, or a one-time reminder.</p>
+          <button class="btn" onClick={() => window.dispatchEvent(new Event('open-add'))}>
+            ＋ Get started
+          </button>
+          <div class="point">↓</div>
+        </div>
       </div>
     );
 

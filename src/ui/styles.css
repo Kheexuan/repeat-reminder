@@ -374,3 +374,11 @@ h4.mini { margin: 12px 2px 6px; font-size: 14px; color: var(--muted); font-weigh
 .spend-entry .d { color: var(--muted); font-size: 13px; }
 .spend-entry .v { font-weight: 800; min-width: 56px; text-align: right; }
 .spent-line { display: block; border: 0; background: none; color: var(--muted); font: inherit; font-weight: 700; font-size: 14px; padding: 4px 0 0; text-align: left; }
+
+/* ---------- Empty Today ---------- */
+.start { text-align: center; padding: 60px 30px 0; color: var(--muted); }
+.start .emo { font-size: 54px; }
+.start b { display: block; color: var(--ink); font-size: 22px; margin: 6px 0; }
+.start p { margin: 0 0 18px; line-height: 1.45; }
+.start .point { font-size: 30px; margin-top: 40px; animation: nudge 1.4s ease-in-out infinite; color: var(--ink); }
+@keyframes nudge { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
