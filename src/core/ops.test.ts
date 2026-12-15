@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addItem, allTasks, completeTask, emptyData, planTasks, setPaused, setTaskSchedule, snoozeTask, undoCompletion } from './ops';
+import { addItem, allTasks, completeTask, emptyData, planTasks, setNextDue, setPaused, setTaskSchedule, snoozeTask, undoCompletion } from './ops';
 import { listFromTemplate, TEMPLATES } from './templates';
 import type { RepeatBlock } from './types';
 
@@ -41,6 +41,18 @@ describe('items and tasks', () => {
     const item = addItem(d, list.id, { [list.titleBlockId]: 'Basil' }, {}, now);
     setTaskSchedule(d, item.id, water.id, { mode: 'after', every: 2, unit: 'day' }, now);
     expect(item.tasks[water.id].nextDue).toBe('2026-12-12');
+  });
+  it('keeps the next date you picked when you change how often', () => {
+    const { d, list, water } = setup();
+    const item = addItem(d, list.id, { [list.titleBlockId]: 'Basil' }, {}, now);
+    setNextDue(d, item.id, water.id, '2026-12-20', now);
+    setTaskSchedule(d, item.id, water.id, { mode: 'after', every: 2, unit: 'day' }, now);
+    expect(item.tasks[water.id].nextDue).toBe('2026-12-20');
+    setTaskSchedule(d, item.id, water.id, { mode: 'fixed', freq: 'weekly', weekdays: [1] }, now);
+    expect(item.tasks[water.id].nextDue).toBe('2026-12-21');
+    // Once done, the pattern takes over again.
+    completeTask(d, item.id, water.id, 'done', now);
+    expect(item.tasks[water.id].nextPinned).toBeUndefined();
   });
 });
 

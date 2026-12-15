@@ -57,6 +57,8 @@ export interface List {
 }
 
 export interface TaskState {
+  /** The next date was picked by hand: changing how often keeps it. Cleared once it's done or skipped. */
+  nextPinned?: boolean;
   /** Per-item override of the block's schedule. */
   schedule?: Schedule;
   /** Per-item override of the reminder time. */

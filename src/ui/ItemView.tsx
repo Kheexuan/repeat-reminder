@@ -425,9 +425,9 @@ function scheduleText(r: TaskRef): string {
   return daily ? `${w[0].toUpperCase()}${w.slice(1)} a day` : `${base} · ${w} that day`;
 }
 
-function TaskRow({ r, editing, first, last, open, onOpen, onDoneNote, onPickHistory }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; open: boolean; onOpen: () => void; onDone: () => void; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
+function TaskRow({ r, editing, first, last, open, dim, onOpen, onDoneNote, onPickHistory }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; open: boolean; dim?: boolean; onOpen: () => void; onDone: () => void; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
   return (
-    <div id={'task-' + r.block.id} class={`taskbox tap${open ? ' open' : ''}`} onClick={editing ? undefined : onOpen}>
+    <div id={'task-' + r.block.id} class={`taskbox tap${open ? ' open' : ''}${dim ? ' dim' : ''}`} onClick={editing ? undefined : onOpen}>
       <div class="head">
         <span class="emo">{r.block.emoji ?? '🔁'}</span>
         <div class="txt" style={{ flex: 1, minWidth: 0 }}>
@@ -614,6 +614,7 @@ export function ItemView({ id, doneBlock, openBlock, openAdd }: { id: string; do
           first={i === 0}
           last={i === tasks.length - 1}
           open={open === r.block.id}
+          dim={!editing && !!open && open !== r.block.id}
           onOpen={() => setOpen(open === r.block.id ? null : r.block.id)}
           onDone={() => (r.schedule.mode === 'count' ? setDoneFor(r.block.id) : markDone(r))}
           onDoneNote={() => setDoneFor(r.block.id)}

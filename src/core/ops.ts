@@ -375,7 +375,7 @@ export function completeTask(d: AppData, itemId: string, blockId: string, kind: 
     d.completions.push(c);
     return c;
   }
-  let next: TaskState = { ...task, nextDue: nextAfterDone(schedule, task, todayDay), periodStart: todayDay, snoozedUntil: undefined, doneSlots: undefined };
+  let next: TaskState = { ...task, nextDue: nextAfterDone(schedule, task, todayDay), periodStart: todayDay, snoozedUntil: undefined, doneSlots: undefined, nextPinned: undefined };
   if (kind === 'done') next.lastDone = now.toISOString();
   if (schedule.mode === 'once' && task.schedule?.mode === 'once') {
     // Finished: clear the date so the next one can be set.
@@ -446,7 +446,7 @@ export function setPaused(d: AppData, itemId: string, blockId: string, paused: b
     const s = effectiveSchedule(block, task);
     if (s.mode === 'count') item.tasks[blockId] = { ...task, paused: false, nextDue: predictCountDue(s, task, toDay(now)) };
     // Resuming starts a fresh cycle from today.
-    else item.tasks[blockId] = { ...task, ...initialTask(s, toDay(now)), paused: false, doneSlots: undefined };
+    else item.tasks[blockId] = { ...task, ...initialTask(s, toDay(now)), paused: false, doneSlots: undefined, nextPinned: undefined };
   }
 }
 
@@ -454,7 +454,14 @@ export function setPaused(d: AppData, itemId: string, blockId: string, paused: b
 export function setTaskSchedule(d: AppData, itemId: string, blockId: string, schedule: Schedule | undefined, now = new Date()) {
   const { item, block, task } = findTask(d, itemId, blockId);
   const s = schedule ?? block.schedule;
-  item.tasks[blockId] = { ...reconcileTask(s, task, toDay(now)), schedule };
+  const next = reconcileTask(s, task, toDay(now));
+  // You picked the next date yourself: keep it (on a fixed pattern, the first matching day from it).
+  if (task.nextPinned && task.nextDue && !task.paused) {
+    if (s.mode === 'after') next.nextDue = task.nextDue;
+    else if (s.mode === 'fixed') next.nextDue = fixedOnOrAfter(s, task.nextDue > toDay(now) ? task.nextDue : toDay(now));
+    else next.nextPinned = undefined;
+  }
+  item.tasks[blockId] = { ...next, schedule };
 }
 
 /** Sets or clears the usual amount for a task. */
@@ -522,7 +529,7 @@ export function setNextReading(d: AppData, itemId: string, blockId: string, at: 
 export function setNextDue(d: AppData, itemId: string, blockId: string, day: Day, now = new Date()) {
   const { item, task } = findTask(d, itemId, blockId);
   const todayDay = toDay(now);
-  item.tasks[blockId] = { ...task, nextDue: day, periodStart: day < todayDay ? day : task.periodStart > day ? todayDay : task.periodStart, snoozedUntil: undefined, doneSlots: undefined };
+  item.tasks[blockId] = { ...task, nextDue: day, periodStart: day < todayDay ? day : task.periodStart > day ? todayDay : task.periodStart, snoozedUntil: undefined, doneSlots: undefined, nextPinned: true };
 }
 
 export function historyFor(d: AppData, itemId: string, blockId?: string): Completion[] {
