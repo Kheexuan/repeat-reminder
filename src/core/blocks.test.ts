@@ -154,3 +154,24 @@ describe('adding a task with what you know', () => {
     expect(a.tasks[filter.id].doneAt).toBe(41000);
   });
 });
+
+describe('home chores are rooms', () => {
+  it('suggests chores that fit the room first', async () => {
+    const { choresFor } = await import('./templates');
+    expect(choresFor('Kitchen').slice(0, 2).map((b) => b.label)).toEqual(['Wipe counters', 'Wash dishes']);
+    expect(choresFor('bathroom')[0].label).toBe('Scrub toilet');
+    expect(choresFor('Garage').length).toBeGreaterThan(10);
+  });
+  it('renames an older chores list to rooms', async () => {
+    const { migrateData } = await import('./ops');
+    const { listFromTemplate } = await import('./templates');
+    const list = listFromTemplate(TEMPLATES.find((t) => t.key === 'home')!, 0);
+    list.itemWord = 'chore';
+    list.blocks.find((b) => b.id === list.titleBlockId)!.label = 'Chore';
+    (list.blocks.find((b) => b.type === 'repeat') as RepeatBlock).label = '';
+    const d = migrateData({ lists: [list], items: [], completions: [], settings: {} } as any);
+    expect(d.lists[0].itemWord).toBe('room');
+    expect(d.lists[0].blocks.find((b) => b.id === list.titleBlockId)!.label).toBe('Room');
+    expect(d.lists[0].blocks.find((b) => b.type === 'repeat')!.label).toBe('Clean');
+  });
+});

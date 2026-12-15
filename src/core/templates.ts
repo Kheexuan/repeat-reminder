@@ -43,12 +43,11 @@ export const TEMPLATES: Template[] = [
     ],
   },
   {
-    key: 'home', name: 'Home chores', emoji: '🏠', color: 'lavender', itemWord: 'chore',
-    blurb: 'Bedsheets, filters, cleaning — whatever keeps coming back',
+    key: 'home', name: 'Home chores', emoji: '🏠', color: 'lavender', itemWord: 'room',
+    blurb: 'Each room and its chores — sweep, vacuum, change the sheets',
     blocks: [
-      { type: 'text', label: 'Chore', title: true },
-      { type: 'repeat', label: '', emoji: '🧽', schedule: { mode: 'after', every: 1, unit: 'week' } },
-      { type: 'choice', label: 'Room', options: ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Outside'] },
+      { type: 'text', label: 'Room', title: true },
+      { type: 'repeat', label: 'Clean', emoji: '🧽', schedule: { mode: 'after', every: 1, unit: 'week' } },
     ],
   },
   {
@@ -139,13 +138,32 @@ const km = (label: string, emoji: string, every: number): Suggestion => ({ type:
 export const TASK_SUGGESTIONS: Record<string, Suggestion[]> = {
   plants: [after('Water', '💧', 1, 'week'), after('Fertilize', '🧪', 1, 'month'), after('Mist', '🌫️', 3, 'day'), after('Rotate pot', '🔄', 2, 'week'), after('Wipe leaves', '🧽', 2, 'week'), after('Check for pests', '🐛', 2, 'week'), after('Prune', '✂️', 3, 'month'), after('Repot', '🪴', 18, 'month')],
   pets: [daily('Feed', '🍽️'), daily('Fresh water', '💧'), daily('Walk', '🦮'), after('Brush teeth', '🦷', 1, 'week'), after('Clean bed or cage', '🧹', 1, 'week'), monthly('Flea medicine', '💊'), after('Worming', '💊', 3, 'month'), after('Bath', '🛁', 1, 'month'), after('Nail trim', '💅', 1, 'month'), after('Grooming', '✂️', 6, 'week'), after('Vet check-up', '🩺', 1, 'year'), after('Vaccination', '💉', 1, 'year')],
-  home: [after('Clean', '🧽', 1, 'week'), after('Vacuum', '🧹', 1, 'week'), after('Mop floors', '🪣', 1, 'week'), after('Clean bathroom', '🚿', 1, 'week'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Replace filter', '🌀', 3, 'month'), after('Change toothbrush', '🪥', 3, 'month'), after('Test smoke alarm', '🔔', 1, 'month')],
+  home: [after('Clean', '🧽', 1, 'week'), after('Sweep', '🧹', 3, 'day'), after('Vacuum', '🌀', 1, 'week'), after('Mop floors', '🪣', 1, 'week'), after('Dust', '🪶', 2, 'week'), after('Wipe counters', '🧽', 2, 'day'), after('Wash dishes', '🍽️', 1, 'day'), after('Clean fridge', '🧊', 1, 'month'), after('Descale kettle', '☕', 1, 'month'), after('Scrub toilet', '🚽', 1, 'week'), after('Clean shower', '🚿', 1, 'week'), after('Change toothbrush', '🪥', 3, 'month'), after('Change bedsheets', '🛏️', 2, 'week'), after('Laundry', '🧺', 1, 'week'), after('Clean lint filter', '🧺', 1, 'month'), after('Water garden', '🌻', 2, 'day'), after('Mow lawn', '🌿', 2, 'week'), after('Take out trash', '🗑️', 3, 'day'), after('Clean windows', '🪟', 1, 'month'), after('Replace aircon filter', '❄️', 3, 'month'), after('Test smoke alarm', '🔔', 1, 'month')],
   car: [km('Oil change', '🛢️', 10000), km('Tyre rotation', '🛞', 10000), km('Air filter', '🌀', 20000), km('Brake check', '🛑', 20000), after('Check tyre pressure', '🛞', 1, 'month'), after('Car wash', '🚿', 2, 'week'), after('Battery check', '🔋', 6, 'month'), after('Wiper blades', '🌧️', 1, 'year'), after('Service', '🔧', 1, 'year'), once('Insurance renewal', '📄'), once('Road tax', '🧾'), once('Inspection', '🔍'), once('Licence renewal', '🪪')],
   meds: [daily('Take', '💊'), after('Refill', '🏥', 30, 'day'), after('Check stock', '📦', 2, 'week'), after('Doctor visit', '🩺', 6, 'month'), after('Blood test', '🩸', 6, 'month'), once('Prescription renewal', '📄'), once('Expiry date', '⏳')],
   bills: [monthly('Pay', '💳'), once('Renew', '📄'), once('Free trial ends', '⏰'), once('Price goes up', '📈'), after('Review', '🔍', 1, 'year')],
   oneoff: [once('Remind me', '⏰')],
   blank: [after('Clean', '🧽', 1, 'week'), after('Check', '👀', 1, 'month'), monthly('Pay', '💳'), once('Renew', '📄'), after('Replace', '🔄', 6, 'month'), after('Check-up', '🩺', 1, 'year')],
 };
+
+/** Rooms offered when adding one to Home chores. */
+export const ROOMS = ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Laundry', 'Outside', 'Whole home'];
+const ROOM_CHORES: Record<string, string[]> = {
+  kitchen: ['Wipe counters', 'Wash dishes', 'Mop floors', 'Clean fridge', 'Descale kettle', 'Take out trash', 'Sweep'],
+  bathroom: ['Scrub toilet', 'Clean shower', 'Mop floors', 'Change toothbrush', 'Clean windows'],
+  bedroom: ['Change bedsheets', 'Vacuum', 'Dust', 'Sweep'],
+  'living room': ['Vacuum', 'Dust', 'Sweep', 'Mop floors', 'Clean windows'],
+  laundry: ['Laundry', 'Clean lint filter', 'Sweep'],
+  outside: ['Water garden', 'Mow lawn', 'Sweep', 'Clean windows'],
+  'whole home': ['Take out trash', 'Vacuum', 'Replace aircon filter', 'Test smoke alarm', 'Clean windows'],
+};
+/** Chore ideas for a room: the ones that fit it first, then the rest. */
+export function choresFor(room: string): Suggestion[] {
+  const first = ROOM_CHORES[room.trim().toLowerCase()] ?? [];
+  const all = TASK_SUGGESTIONS.home;
+  const rank = (label: string) => (first.includes(label) ? first.indexOf(label) : first.length + 1);
+  return [...all].sort((a, b) => rank(a.label) - rank(b.label));
+}
 
 type InfoBlock = Exclude<Block, RepeatBlock>;
 export interface InfoSuggestion {
@@ -164,7 +182,7 @@ const photo: InfoSuggestion = { emoji: '📷', hint: 'Shown on the card', block:
 export const INFO_SUGGESTIONS: Record<string, InfoSuggestion[]> = {
   plants: [photo, text('Kind of plant', '🌿', 'e.g. Monstera deliciosa'), pick('Sunlight', '☀️', ['Low', 'Medium', 'Bright']), pick('Spot', '📍', ['Living room', 'Bedroom', 'Kitchen', 'Balcony', 'Office', 'Outside']), num('Pot size', '📏', 'cm'), pick('Soil', '🪨', ['Normal', 'Cactus', 'Orchid', 'Chunky']), date('Bought on', '📅'), note('Care notes', '🗒️', 'Likes, dislikes, what worked')],
   pets: [photo, text('Breed', '🐾'), date('Birthday', '🎂'), num('Weight', '⚖️', 'kg'), text('Microchip number', '🔖'), text('Vet', '🩺', 'Clinic name and phone'), text('Food', '🍽️', 'Brand and amount'), note('Allergies & health', '⚠️')],
-  home: [pick('Room', '🚪', ['Kitchen', 'Bathroom', 'Bedroom', 'Living room', 'Outside']), pick('Who does it', '🙋', ['Me', 'Partner', 'Kids', 'Everyone']), num('Minutes it takes', '⏱️', 'min'), note('Supplies needed', '🧴')],
+  home: [photo, pick('Who does it', '🙋', ['Me', 'Partner', 'Kids', 'Everyone']), num('Minutes it takes', '⏱️', 'min'), note('Supplies needed', '🧴')],
   car: [photo, text('Plate number', '🔢'), text('Model', '🚗', 'e.g. Mazda 3, 2019'), text('Insurance company', '🛡️'), text('Policy number', '📄'), text('Tyre size', '🛞', 'e.g. 205/55 R16'), pick('Fuel', '⛽', ['Petrol', 'Diesel', 'Hybrid', 'Electric']), text('Workshop', '🔧', 'Name and phone')],
   meds: [text('Dose', '💊', 'e.g. 1 tablet, 500 mg'), pick('Take it', '🍽️', ['Before food', 'With food', 'After food', 'Any time']), num('Pills left', '📦'), text('Prescribed by', '🩺'), text('Pharmacy', '🏥'), date('Expires on', '⏳'), note('Side effects & notes', '🗒️')],
   bills: [pick('Pay with', '💳', ['Card', 'Bank transfer', 'Auto-debit', 'Cash']), text('Account or reference', '🔖'), text('Website or app', '🌐'), date('Started on', '📅'), note('Note', '🗒️')],

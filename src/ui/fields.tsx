@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToDay, formatDay, today } from '../core/dates';
 import { addItem, addOneOff, repeatBlocks, setTaskAmount } from '../core/ops';
-import { itemWordFor } from '../core/templates';
+import { ROOMS, itemWordFor } from '../core/templates';
 import type { Block, List } from '../core/types';
 import { deletePhoto, getData, savePhoto, update, usePhoto } from '../store/store';
 import { Seg } from './parts';
@@ -148,6 +148,15 @@ export function AddItemForm({ list, onCancel }: { list: List; onCancel?: () => v
       <div class="field">
         <input ref={ref} class="left" value={name} enterKeyHint="done" placeholder={`Name of the ${word}`} onInput={(e) => setName((e.target as HTMLInputElement).value)} />
       </div>
+      {list.kind === 'home' && (
+        <div class="chipset" style={{ marginBottom: '10px' }}>
+          {ROOMS.map((r) => (
+            <button type="button" key={r} class={name === r ? 'on' : ''} onClick={() => setName(r)}>
+              {r}
+            </button>
+          ))}
+        </div>
+      )}
       {isBill && (
         <div class="field">
           <span class="lbl">Amount ({getData().settings.currency || '$'})</span>

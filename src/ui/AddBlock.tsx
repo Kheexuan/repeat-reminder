@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { today, type Day } from '../core/dates';
 import { addItemBlock, itemName, starterBlocks } from '../core/ops';
 import { describeSchedule, initialTask } from '../core/schedule';
-import { BLOCK_INFO, INFO_SUGGESTIONS, TASK_SUGGESTIONS, uid, type InfoSuggestion } from '../core/templates';
+import { BLOCK_INFO, INFO_SUGGESTIONS, TASK_SUGGESTIONS, choresFor, uid, type InfoSuggestion } from '../core/templates';
 import type { Block, BlockType, Item, List, RepeatBlock } from '../core/types';
 import { update, useData } from '../store/store';
 import { Sheet } from './parts';
@@ -119,7 +119,9 @@ export function AddBlockSheet({ item, list, open, onClose }: { item: Item; list:
 
   const seen = new Set<string>();
   const tasks: Omit<RepeatBlock, 'id'>[] = [];
-  for (const b of [...fromList, ...(TASK_SUGGESTIONS[kind] ?? TASK_SUGGESTIONS.blank)]) {
+  const ready = kind === 'home' ? choresFor(itemName(list, item)) : TASK_SUGGESTIONS[kind] ?? TASK_SUGGESTIONS.blank;
+  // For a room, chores that fit it come before ones from other rooms.
+  for (const b of kind === 'home' ? [...ready, ...fromList] : [...fromList, ...ready]) {
     if (b.type !== 'repeat' || !key(b) || have.has(key(b)) || seen.has(key(b))) continue;
     seen.add(key(b));
     const { id: _id, ...rest } = b as RepeatBlock;
