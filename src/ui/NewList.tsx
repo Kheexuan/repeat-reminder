@@ -4,8 +4,8 @@ import { describeSchedule } from '../core/schedule';
 import { useData, update } from '../store/store';
 import { back, replace } from './router';
 
-export function NewList() {
-  const d = useData();
+/** The ready-made lists, one tap each. Also shown on an empty Today. */
+export function TemplateCards() {
   const create = (t: Template) => {
     const list = update((x) => {
       const l = listFromTemplate(t, x.lists.length);
@@ -17,14 +17,7 @@ export function NewList() {
     replace(t === BLANK ? `/list/${list.id}/edit?new=1` : `/list/${list.id}?add=1`);
   };
   return (
-    <div class="page">
-      <div class="topbar">
-        <button class="link" onClick={() => back('/lists')}>
-          ‹ Back
-        </button>
-      </div>
-      <h1 class="big">New list</h1>
-      <div class="sub">Start from a ready-made list. Each item starts with these blocks, and you can add or remove blocks on each one.</div>
+    <>
       {TEMPLATES.map((t) => (
         <button class="card tap" style={{ '--c-bg': COLORS[t.color].bg, '--c-dark': COLORS[t.color].dark, width: 'calc(100% - 32px)', border: 0, textAlign: 'left' }} onClick={() => create(t)} key={t.key}>
           <div class="av">{t.emoji}</div>
@@ -57,6 +50,22 @@ export function NewList() {
           <div class="t2">{BLANK.blurb}</div>
         </div>
       </button>
+    </>
+  );
+}
+
+export function NewList() {
+  const d = useData();
+  return (
+    <div class="page">
+      <div class="topbar">
+        <button class="link" onClick={() => back('/lists')}>
+          ‹ Back
+        </button>
+      </div>
+      <h1 class="big">New list</h1>
+      <div class="sub">Pick one to start. Each comes with tasks ready to go, and you can change anything later.</div>
+      <TemplateCards />
       {d.lists.length === 0 && <div class="hint" style={{ textAlign: 'center', padding: '6px 30px' }}>Tip: start with one list. You can add more any time with the + button.</div>}
     </div>
   );

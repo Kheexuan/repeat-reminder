@@ -175,6 +175,11 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
   );
   return (
     <Sheet open onClose={onClose} title={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`}>
+      {r.task.nextDue && !isCount && !isOnce && !r.task.paused && (
+        <div style={{ padding: '0 16px 6px' }}>
+          <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
+        </div>
+      )}
       {canAct && (
         <div class="menu" style={{ marginBottom: '14px' }}>
           <button onClick={() => (isCount ? onDoneNote() : (markDone(r), onClose()))}>
@@ -235,9 +240,6 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
               }}
             />
           </div>
-        )}
-        {r.task.nextDue && !isCount && !isOnce && (
-          <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
         )}
 
         <h4 class="mini">Settings</h4>
@@ -351,7 +353,7 @@ function HistoryList({ itemId, name, onPick }: { itemId: string; name: string; o
   const [all, setAll] = useState(false);
   const item = getItem(d, itemId)!;
   const entries = historyFor(d, itemId);
-  if (!entries.length) return <div class="hint" style={{ padding: '0 22px 14px' }}>Nothing yet. Tap Done on a block and it shows up here.</div>;
+  if (!entries.length) return <div class="hint" style={{ padding: '0 22px 14px' }}>Nothing yet. Tap ✓ Done on a task and it shows up here.</div>;
   const shown = all ? entries : entries.slice(0, 10);
   return (
     <div class="panel history-list">
@@ -476,7 +478,7 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
         ))}
 
       <h2 class="sec">
-        Blocks
+        {tasks.length ? 'To do' : 'Details'}
         <span class="spacer" />
         {item.blocks.length > 0 && (
           <button class="link strong" onClick={() => setEditing(!editing)}>
@@ -495,6 +497,7 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
           onDone={() => (r.schedule.mode === 'count' ? setDoneFor(r.block.id) : markDone(r))}
         />
       ))}
+      {infos.length > 0 && tasks.length > 0 && <h2 class="sec">Details</h2>}
       {infos.length > 0 && (
         <div class="panel">
           {infos.map((b, i) =>
@@ -514,10 +517,10 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
           )}
         </div>
       )}
-      {item.blocks.length === 0 && <div class="hint" style={{ padding: '0 22px 10px' }}>No blocks yet. Add one, like Water every 7 days, to get reminders.</div>}
+      {item.blocks.length === 0 && <div class="hint" style={{ padding: '0 22px 10px' }}>Nothing here yet. Add a task like Water every week, and you'll get reminders.</div>}
       <div class="addcard" style={{ textAlign: 'center' }}>
         <button class="link strong" style={{ width: '100%', padding: '6px' }} onClick={() => setSheet('add')}>
-          ＋ Add block
+          ＋ Add a task or detail
         </button>
       </div>
 

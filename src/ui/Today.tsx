@@ -3,7 +3,8 @@ import { diffDays, formatDay, formatLongToday, toDay, today } from '../core/date
 import { allTasks, type TaskRef } from '../core/ops';
 import { isIOS, isStandalone, pushSupport, serverUrl } from '../notify/push';
 import { update, useData } from '../store/store';
-import { Empty, TaskCard, TaskMenu, urgency } from './parts';
+import { TaskCard, TaskMenu, urgency } from './parts';
+import { TemplateCards } from './NewList';
 import { go } from './router';
 
 function greeting(name: string) {
@@ -77,11 +78,9 @@ export function Today() {
       <div class="page">
         <div class="hello">{greeting(d.settings.name)}</div>
         <InstallNotice hasData={false} />
-        <Empty emoji="🌱" title="Let's set up your first list" text="Pick a ready-made list like Plants or Pets, or build your own from blocks. It takes a minute.">
-          <button class="btn" onClick={() => go('/new')}>
-            Make a list
-          </button>
-        </Empty>
+        <h1 class="big">What do you want to keep up with?</h1>
+        <div class="sub">Pick one to start. You can add more lists later with the + button.</div>
+        <TemplateCards />
       </div>
     );
 
