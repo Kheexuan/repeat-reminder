@@ -1,10 +1,10 @@
 import { useState } from 'preact/hooks';
 import { today } from '../core/dates';
-import { allTasks, getList, itemName, moveList, type TaskRef } from '../core/ops';
+import { allTasks, getList, itemName, moveList } from '../core/ops';
 import { itemWordFor } from '../core/templates';
 import { ItemCard, itemRows } from './ListView';
 import { update, useData } from '../store/store';
-import { Avatar, colorVars, Empty, TaskMenu, TaskStatus, urgency } from './parts';
+import { Avatar, colorVars, Empty, TaskStatus, urgency } from './parts';
 import { go } from './router';
 
 /** Finds items across every list by name or any text detail. */
@@ -50,7 +50,6 @@ export function Lists() {
   const t = today();
   const [q, setQ] = useState('');
   const [reorder, setReorder] = useState(false);
-  const [menu, setMenu] = useState<TaskRef | null>(null);
   const lists = [...d.lists].sort((a, b) => a.order - b.order);
   return (
     <div class="page">
@@ -113,7 +112,7 @@ export function Lists() {
                 </h2>
                 {rows.length === 0 && <div class="hint" style={{ padding: '0 22px 12px' }}>No {word}s yet.</div>}
                 {rows.map(({ item, mine, top }) => (
-                  <ItemCard key={item.id} list={l} item={item} mine={mine} top={top} onMore={setMenu} />
+                  <ItemCard key={item.id} list={l} item={item} mine={mine} top={top} />
                 ))}
               </section>
             );
@@ -123,7 +122,6 @@ export function Lists() {
               ＋ New list
             </button>
           </div>
-          <TaskMenu r={menu} onClose={() => setMenu(null)} />
         </>
       )}
     </div>

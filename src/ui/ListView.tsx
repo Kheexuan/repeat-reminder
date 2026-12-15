@@ -1,15 +1,14 @@
 import { useState } from 'preact/hooks';
 import { today } from '../core/dates';
-import { allTasks, completeMany, getList, itemName, undoCompletion, type TaskRef } from '../core/ops';
+import { allTasks, getList, itemName, type TaskRef } from '../core/ops';
 import { itemWordFor } from '../core/templates';
 import type { AppData, Item, List } from '../core/types';
-import { update, useData } from '../store/store';
+import { useData } from '../store/store';
 import { AddItemForm } from './fields';
-import { Avatar, bySoonest, colorVars, Empty, quickDone, TaskMenu, TaskStatus, Tick } from './parts';
+import { Avatar, bySoonest, colorVars, Empty, TaskStatus } from './parts';
 import { back, canGoBack, go } from './router';
-import { toast } from './toast';
 
-export function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; item: Item; mine: TaskRef[]; top?: TaskRef; onMore: (r: TaskRef) => void; dim?: boolean }) {
+export function ItemCard({ list, item, mine, top, dim }: { list: List; item: Item; mine: TaskRef[]; top?: TaskRef; dim?: boolean }) {
   return (
     <div class="card tap" style={{ ...colorVars(list), opacity: dim ? 0.6 : 1 }} onClick={() => go(`/item/${item.id}`)}>
       <Avatar list={list} item={item} />
@@ -28,14 +27,8 @@ export function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; i
           <div class="when">{dim ? '📦 Archived' : mine.some((r) => r.task.paused) ? '⏸️ Paused' : mine.length ? 'Nothing scheduled' : 'No tasks yet'}</div>
         )}
       </div>
-      {top && !dim && (
-        <>
-          <button class="more" aria-label="More options" onClick={(e) => (e.stopPropagation(), onMore(top))}>
-            ⋯
-          </button>
-          <Tick label={top.title} onDone={() => quickDone(top)} />
-        </>
-      )}
+      {/* Lists are for looking and changing; ticking off happens on Today or the item's page. */}
+      <span class="chev-big" aria-hidden="true">›</span>
     </div>
   );
 }
@@ -63,7 +56,6 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
   const list = getList(d, id);
   const [adding, setAdding] = useState(openAdd);
   const [q, setQ] = useState('');
-  const [menu, setMenu] = useState<TaskRef | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   if (!list)
     return (
@@ -85,13 +77,6 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
   const rows = itemRows(d, list, t, match);
   // Everything due now that can be done in one tap (not count tasks: those need a reading).
   const dueNow = tasks.filter((r) => !r.item.archived && !r.task.paused && r.schedule.mode !== 'count' && r.task.nextDue && r.task.nextDue <= t);
-  const dueLabels = [...new Set(dueNow.map((r) => r.block.label || 'Do'))];
-
-  const doAll = () => {
-    const cs = update((x) => completeMany(x, dueNow.map((r) => ({ itemId: r.item.id, blockId: r.block.id }))));
-    navigator.vibrate?.(20);
-    toast(`Done: ${cs.length} ${cs.length === 1 ? word : word + 's'}`, 'Undo', () => update((x) => cs.forEach((c) => undoCompletion(x, c.id))));
-  };
 
   return (
     <div class="page" style={colorVars(list)}>
@@ -111,13 +96,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
         {dueNow.length > 0 && ` · ${dueNow.length} due now`}
       </div>
 
-      {dueNow.length > 1 && (
-        <div class="toolbar">
-          <button class="btn" onClick={doAll}>
-            ✓ {dueLabels.length === 1 ? dueLabels[0] : 'Do'} all {dueNow.length}
-          </button>
-        </div>
-      )}
+
 
       {live.length > 8 && (
         <div class="searchbox">
@@ -130,7 +109,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
       )}
 
       {rows.map(({ item, mine, top }) => (
-        <ItemCard key={item.id} list={list} item={item} mine={mine} top={top} onMore={setMenu} />
+        <ItemCard key={item.id} list={list} item={item} mine={mine} top={top} />
       ))}
 
       <div class="addcard">
@@ -152,10 +131,9 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
             {showArchived ? '▾' : '▸'} {list.kind === 'oneoff' ? 'Done' : 'Archived'} ({archived.length})
           </button>
           {showArchived &&
-            archived.filter(match).map((item) => <ItemCard key={item.id} list={list} item={item} mine={[]} onMore={setMenu} dim />)}
+            archived.filter(match).map((item) => <ItemCard key={item.id} list={list} item={item} mine={[]} dim />)}
         </>
       )}
-      <TaskMenu r={menu} onClose={() => setMenu(null)} />
     </div>
   );
 }

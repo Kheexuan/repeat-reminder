@@ -364,7 +364,7 @@ function TaskRow({ r, editing, first, last, open, onOpen, onDone, onDoneNote, on
         {editing ? (
           <BlockTools itemId={r.item.id} blockId={r.block.id} label={r.block.label} first={first} last={last} />
         ) : (
-          canAct && (
+          canAct && !open && (
             <button class="done-btn" onClick={(e) => (e.stopPropagation(), onDone())}>
               ✓ Done
             </button>
