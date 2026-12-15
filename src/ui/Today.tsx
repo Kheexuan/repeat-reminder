@@ -154,7 +154,7 @@ export function Today() {
       )}
 
       {m.any && (
-        <button class="moneybar" onClick={() => go('/history')}>
+        <button class="moneybar" onClick={() => go('/spending')}>
           <span class="emo">💰</span>
           <span class="txt">
             <b>{MONTH_NAMES[Number(m.month.slice(5)) - 1]}</b>

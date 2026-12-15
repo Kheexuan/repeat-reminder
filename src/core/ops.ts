@@ -461,6 +461,16 @@ export function setCompletionAmount(d: AppData, completionId: string, amount: nu
   else delete c.amount;
 }
 
+/** Logs money spent on an item that isn't one of its tasks. */
+export function logCost(d: AppData, itemId: string, o: { label: string; amount: number; day?: Day; note?: string }, now = new Date()): Completion {
+  const when = o.day && o.day < toDay(now) ? new Date(o.day + 'T12:00:00') : now;
+  const c: Completion = { id: uid(), itemId, blockId: '', at: when.toISOString(), kind: 'cost', amount: o.amount, label: o.label.trim() || 'Cost' };
+  if (o.day && o.day < toDay(now)) c.noTime = true;
+  if (o.note?.trim()) c.note = o.note.trim();
+  d.completions.push(c);
+  return c;
+}
+
 export const ONEOFF = 'oneoff';
 
 /** "Remind me once": one item in the built-in Reminders list, made on first use. */

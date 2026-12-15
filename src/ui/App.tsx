@@ -12,6 +12,7 @@ import { NewList } from './NewList';
 import { colorVars, Sheet } from './parts';
 import { go, useRoute } from './router';
 import { Settings } from './Settings';
+import { Spending } from './Spending';
 import { Toast } from './toast';
 import { Today } from './Today';
 
@@ -135,6 +136,7 @@ export function App() {
   else if (p0 === 'settings') page = <Settings />;
   else if (p0 === 'calendar') page = <Calendar />;
   else if (p0 === 'history') (page = <History />), (tab = 'settings');
+  else if (p0 === 'spending') (page = <Spending />), (tab = 'today');
   else (page = <Today />), (tab = 'today');
 
   return (

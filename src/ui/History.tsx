@@ -58,19 +58,16 @@ export function History() {
       </div>
 
       {paid.length > 0 && (
-        <>
-          <h2 class="sec">Paid per month</h2>
-          <div class="panel">
-            {paid.map(([m, v]) => (
-              <div class="field" key={m}>
-                <label>
-                  {MONTH_NAMES[Number(m.slice(5)) - 1]} {m.slice(0, 4)}
-                </label>
-                <span class="val">{money(v)}</span>
-              </div>
-            ))}
-          </div>
-        </>
+        <button class="moneybar" onClick={() => go('/spending')}>
+          <span class="emo">💰</span>
+          <span class="txt">
+            <b>Spending</b>
+            <span>
+              {MONTH_NAMES[Number(paid[0][0].slice(5)) - 1]}: {money(paid[0][1])} · by list and by item
+            </span>
+          </span>
+          <span class="chev">›</span>
+        </button>
       )}
 
       {s.top.length > 0 && (
@@ -120,6 +117,23 @@ export function History() {
             const item = getItem(d, c.itemId);
             const list = item && getList(d, item.listId);
             const block = list && repeatBlocks(item).find((b) => b.id === c.blockId);
+            if (item && list && c.kind === 'cost')
+              return (
+                <div class="card tap" style={{ ...colorVars(list), padding: '10px 14px' }} onClick={() => go(`/item/${item.id}`)}>
+                  <Avatar list={list} item={item} />
+                  <div class="txt">
+                    <div class="t1">
+                      💰 {c.label} · {itemName(list, item)}
+                    </div>
+                    <div class="t2">
+                      {doneTime(c)}
+                      {doneTime(c) ? ' · ' : ''}
+                      {money(c.amount ?? 0)}
+                    </div>
+                    {c.note && <div class="t2" style={{ opacity: 1 }}>📝 {c.note}</div>}
+                  </div>
+                </div>
+              );
             if (!item || !list || !block) return null;
             const late = c.kind === 'done' && c.dueWas && day > c.dueWas;
             return (

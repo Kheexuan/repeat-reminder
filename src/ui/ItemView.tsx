@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'preact/hooks';
 import { addToDay, formatDay, toDay, today } from '../core/dates';
 import {
-  allTasks, deleteCompletion, deleteItem, duplicateItem, getItem, getList, historyFor, itemName, logItemReading, moveItemBlock, removeItemBlock, setArchived, setCompletionNote,
+  allTasks, deleteCompletion, logCost, deleteItem, duplicateItem, getItem, getList, historyFor, itemName, logItemReading, moveItemBlock, removeItemBlock, setArchived, setCompletionNote,
   setCompletionAmount, setNextDue, setNextReading, setPaused, setTaskAmount, setTaskSchedule, setTaskTimes, slotTimes, taskTimes, updateItemBlock, type TaskRef,
 } from '../core/ops';
 import { describeSchedule, formatCount, latestReading, usageRate } from '../core/schedule';
 import { ITEM_EMOJIS } from '../core/templates';
-import type { Block, Completion, RepeatBlock } from '../core/types';
+import type { Block, Completion, Item, List, RepeatBlock } from '../core/types';
+import { ItemSpent } from './Spending';
 import { deletePhoto, getData, useData, update } from '../store/store';
 import { AddBlockSheet, EmojiRow } from './AddBlock';
 import { Chips, NextPicker, ScheduleEditor, TimesPicker } from './ScheduleEditor';
@@ -90,19 +91,94 @@ function DoneSheet({ r, open, onClose }: { r: TaskRef; open: boolean; onClose: (
   );
 }
 
+/** What people tend to pay for, by kind of list. */
+const COST_IDEAS: Record<string, string[]> = {
+  pets: ['Vet visit', 'Medicine', 'Food', 'Grooming', 'Toys', 'Insurance'],
+  car: ['Fuel', 'Repair', 'Parking', 'Car wash', 'Parts'],
+  plants: ['Pot', 'Soil', 'Plant food', 'New plant'],
+  home: ['Supplies', 'Repair', 'Tools'],
+  meds: ['Medicine', 'Doctor', 'Tests'],
+  bills: ['Late fee', 'Extra charge', 'One-off payment'],
+};
+
+/** Money spent on an item that isn't one of its tasks, e.g. a vet visit when the pet is sick. */
+function CostSheet({ item, list, open, onClose }: { item: Item; list: List; open: boolean; onClose: () => void }) {
+  const t = today();
+  const ideas = COST_IDEAS[list.kind ?? ''] ?? ['Repair', 'Supplies', 'Other'];
+  const [label, setLabel] = useState('');
+  const [amount, setAmount] = useState('');
+  const [note, setNote] = useState('');
+  const [day, setDay] = useState(t);
+  const [picking, setPicking] = useState(false);
+  useEffect(() => {
+    if (open) (setLabel(''), setAmount(''), setNote(''), setDay(today()), setPicking(false));
+  }, [open]);
+  const quick = [t, addToDay(t, -1, 'day')];
+  const n = Number(amount);
+  const ok = amount !== '' && n > 0;
+  return (
+    <Sheet open={open} onClose={onClose} title={`Log a cost · ${itemName(list, item)}`}>
+      <form
+        style={{ padding: '0 16px' }}
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!ok) return;
+          const c = update((x) => logCost(x, item.id, { label: label || 'Cost', amount: n, day, note }));
+          onClose();
+          toast(`Logged ${money(n)} · ${c.label}`, 'Undo', () => update((x) => deleteCompletion(x, c.id)));
+        }}
+      >
+        <h4 class="mini" style={{ marginTop: 0 }}>What for</h4>
+        <div class="chipset">
+          {ideas.map((x) => (
+            <button type="button" key={x} class={label === x ? 'on' : ''} onClick={() => setLabel(label === x ? '' : x)}>
+              {x}
+            </button>
+          ))}
+        </div>
+        <div class="field">
+          <input class="left" placeholder="Or type it" value={ideas.includes(label) ? '' : label} onInput={(e) => setLabel((e.target as HTMLInputElement).value)} />
+        </div>
+        <div class="field">
+          <span class="lbl">Amount ({cur()})</span>
+          <input type="number" inputMode="decimal" placeholder="0" value={amount} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />
+        </div>
+        <h4 class="mini">When</h4>
+        <Chips
+          value={picking || !quick.includes(day) ? 'pick' : day}
+          options={[[quick[0], 'Today'], [quick[1], 'Yesterday'], ['pick', !quick.includes(day) ? formatDay(day, t) : 'Another day…']]}
+          onChange={(k) => (k === 'pick' ? setPicking(true) : (setPicking(false), setDay(k)))}
+        />
+        {(picking || !quick.includes(day)) && (
+          <div class="field">
+            <span class="lbl">Paid on</span>
+            <input type="date" max={t} value={day} onInput={(e) => setDay((e.target as HTMLInputElement).value || t)} />
+          </div>
+        )}
+        <div class="field">
+          <input class="left" placeholder="Note (optional), e.g. ear infection" value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} />
+        </div>
+        <button class="btn block" type="submit" disabled={!ok}>
+          💰 Save cost
+        </button>
+      </form>
+    </Sheet>
+  );
+}
+
 function NoteSheet({ c, onClose }: { c: Completion | null; onClose: () => void }) {
   const [note, setNote] = useState('');
   const [amount, setAmount] = useState('');
   useEffect(() => (setNote(c?.note ?? ''), setAmount(c?.amount ? String(c.amount) : '')), [c?.id]);
   return (
-    <Sheet open={!!c} onClose={onClose} title={c ? `${c.kind === 'done' ? 'Done' : 'Skipped'} ${formatDay(toDay(new Date(c.at)), today())}` : ''}>
+    <Sheet open={!!c} onClose={onClose} title={c ? `${c.kind === 'cost' ? c.label ?? 'Cost' : c.kind === 'done' ? 'Done' : 'Skipped'} ${formatDay(toDay(new Date(c.at)), today())}` : ''}>
       {c && (
         <div style={{ padding: '0 16px' }}>
           <div class="field col">
             <label>Note</label>
             <textarea rows={3} value={note} onInput={(e) => setNote((e.target as HTMLTextAreaElement).value)} />
           </div>
-          {c.kind === 'done' && (
+          {c.kind !== 'skip' && (
             <div class="field">
               <span class="lbl">Amount paid ({cur()})</span>
               <input type="number" inputMode="decimal" placeholder="None" value={amount} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />
@@ -416,11 +492,11 @@ function HistoryList({ itemId, blockId, name, onPick }: { itemId: string; blockI
         const day = toDay(new Date(c.at));
         return (
           <button key={c.id} class="hrow" onClick={() => onPick(c)}>
-            <span class="emo">{c.kind === 'skip' ? '⏭️' : b?.type === 'repeat' ? b.emoji ?? '✓' : '✓'}</span>
+            <span class="emo">{c.kind === 'cost' ? '💰' : c.kind === 'skip' ? '⏭️' : b?.type === 'repeat' ? b.emoji ?? '✓' : '✓'}</span>
             <span class="txt">
               <b>
                 {c.kind === 'skip' ? 'Skipped ' : ''}
-                {b?.label || name}
+                {c.kind === 'cost' ? c.label : b?.label || name}
               </b>
               {c.reading !== undefined && ` · ${formatCount(c.reading, unit)}`}
               {c.amount ? ` · ${money(c.amount)}` : ''}
@@ -447,7 +523,7 @@ export function ItemView({ id, doneBlock, openBlock, openAdd }: { id: string; do
   const d = useData();
   const item = getItem(d, id);
   const list = item && getList(d, item.listId);
-  const [sheet, setSheet] = useState<null | 'menu' | 'icon' | 'add' | 'rename'>(openAdd ? 'add' : null);
+  const [sheet, setSheet] = useState<null | 'menu' | 'icon' | 'add' | 'rename' | 'cost'>(openAdd ? 'add' : null);
   const [open, setOpen] = useState<string | null>(openBlock ?? null); // task opened in place, by block id
   const [doneFor, setDoneFor] = useState<string | null>(doneBlock ?? null);
   const [noteFor, setNoteFor] = useState<Completion | null>(null);
@@ -503,6 +579,7 @@ export function ItemView({ id, doneBlock, openBlock, openAdd }: { id: string; do
           <button class="link" style={{ padding: 0 }} onClick={() => go(`/list/${list.id}`)}>
             {list.emoji} {list.name}
           </button>
+          <ItemSpent itemId={id} />
         </div>
       </div>
 
@@ -580,12 +657,19 @@ export function ItemView({ id, doneBlock, openBlock, openAdd }: { id: string; do
         </button>
       </div>
 
-      <h2 class="sec">History</h2>
+      <h2 class="sec">
+        History
+        <span class="spacer" />
+        <button class="link strong" onClick={() => setSheet('cost')}>
+          💰 Log a cost
+        </button>
+      </h2>
       <HistoryList itemId={id} name={name} onPick={setNoteFor} />
 
       {doneR && <DoneSheet r={doneR} open onClose={() => setDoneFor(null)} />}
       <NoteSheet c={noteFor} onClose={() => setNoteFor(null)} />
       <AddBlockSheet item={item} list={list} open={sheet === 'add'} onClose={() => setSheet(null)} />
+      <CostSheet item={item} list={list} open={sheet === 'cost'} onClose={() => setSheet(null)} />
 
       <Sheet open={sheet === 'menu'} onClose={() => setSheet(null)} title={name}>
         <div class="menu">

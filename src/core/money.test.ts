@@ -79,3 +79,30 @@ describe('remind me once', () => {
     expect(allTasks(d)[0].task.nextDue).toBe('2026-12-10');
   });
 });
+
+describe('spending', () => {
+  it('adds task payments and loose costs, by list and by item', async () => {
+    const { spending, period } = await import('./money');
+    const { logCost } = await import('./ops');
+    const d = emptyData();
+    const pets = listFromTemplate(TEMPLATES.find((t) => t.key === 'pets')!, 0);
+    d.lists.push(pets);
+    const milo = addItem(d, pets.id, { [pets.titleBlockId]: 'Milo' }, {}, day(1));
+    const luna = addItem(d, pets.id, { [pets.titleBlockId]: 'Luna' }, {}, day(1));
+    const vet = allTasks(d).find((r) => r.item.id === milo.id && r.block.label === 'Vet check-up')!;
+    completeTask(d, milo.id, vet.block.id, 'done', day(3), { amount: 120 });
+    logCost(d, milo.id, { label: 'Medicine', amount: 30, day: '2026-12-05' }, day(10));
+    logCost(d, luna.id, { label: 'Grooming', amount: 45 }, day(10));
+    logCost(d, luna.id, { label: 'Food', amount: 20 }, new Date(2026, 10, 20)); // November
+    const dec = period('month', '2026-12-15');
+    expect(dec).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    const s = spending(d, dec.from, dec.to);
+    expect(s.total).toBe(195);
+    expect(s.lists[0].total).toBe(195);
+    expect(s.lists[0].items.map((i) => [i.item.id, i.total])).toEqual([[milo.id, 150], [luna.id, 45]]);
+    expect(spending(d, '2026-01-01', '2026-12-31', luna.id).total).toBe(65);
+    expect(period('month', '2026-12-15', -1)).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(period('year', '2026-12-15')).toEqual({ from: '2026-01-01', to: '2026-12-31' });
+    expect(monthMoney(d, day(15)).paid).toBe(195);
+  });
+});

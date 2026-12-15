@@ -101,7 +101,10 @@ export interface Completion {
   itemId: string;
   blockId: string;
   at: string; // ISO timestamp
-  kind: 'done' | 'skip';
+  /** 'cost': money spent outside any task (a sick-pet vet visit); blockId is '' and label says what for. */
+  kind: 'done' | 'skip' | 'cost';
+  /** For a cost: what it was for. */
+  label?: string;
   /** The due day it was done for, to measure on-time. */
   dueWas?: Day | null;
   note?: string;
