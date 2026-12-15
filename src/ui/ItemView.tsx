@@ -151,14 +151,13 @@ function ReadingBox({ r }: { r: TaskRef }) {
 }
 
 
-/** Everything for one task: do it, snooze it, change how often, remove it. */
-function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; onClose: () => void; onDoneNote: () => void; onSnooze: () => void }) {
+/** Everything for one task, opened in place under it: when next, do it another way, how often, its own history. */
+function TaskPanel({ r, onDoneNote, onPickHistory }: { r: TaskRef; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
   const d = useData();
   const t = today();
   const [icons, setIcons] = useState(false);
+  const [snoozing, setSnoozing] = useState(false);
   const [part, setPart] = useState<null | 'often' | 'times' | 'name'>(null);
-  useEffect(() => (setIcons(false), setPart(null)), [r?.key]);
-  if (!r) return <Sheet open={false} onClose={onClose} children={null} />;
   const isCount = r.schedule.mode === 'count';
   const isOnce = r.schedule.mode === 'once';
   const canAct = !r.task.paused && (r.task.nextDue || isCount);
@@ -174,117 +173,115 @@ function TaskSheet({ r, onClose, onDoneNote, onSnooze }: { r: TaskRef | null; on
     </button>
   );
   return (
-    <Sheet open onClose={onClose} title={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`}>
+    <div class="taskpanel" onClick={(e) => e.stopPropagation()}>
       {r.task.nextDue && !isCount && !isOnce && !r.task.paused && (
-        <div style={{ padding: '0 16px 6px' }}>
-          <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
-        </div>
+        <NextPicker value={r.task.nextDue} onChange={(v) => v && update((x) => setNextDue(x, r.item.id, r.block.id, v))} />
       )}
-      {canAct && (
-        <div class="menu" style={{ marginBottom: '14px' }}>
-          <button onClick={() => (isCount ? onDoneNote() : (markDone(r), onClose()))}>
-            <span class="emo">✅</span>Done
-          </button>
-          {!isCount && (
-            <button onClick={onDoneNote}>
-              <span class="emo">✏️</span>
-              <span>
-                Done earlier, or with a note<small>Say it was yesterday or another day, and add a note</small>
-              </span>
-            </button>
-          )}
-          {r.task.nextDue && (
-            <button onClick={onSnooze}>
-              <span class="emo">💤</span>Snooze
-            </button>
-          )}
-          {!isCount && (
-            <button onClick={() => (markDone(r, 'skip'), onClose())}>
-              <span class="emo">⏭️</span>
-              <span>
-                Skip this time<small>Moves to the next date without counting it as done</small>
-              </span>
-            </button>
-          )}
-        </div>
-      )}
-      <div style={{ padding: '0 16px' }}>
-        {isOnce && (
-          <div class="field">
-            <span class="lbl">Date</span>
-            <input
-              type="date"
-              value={r.schedule.mode === 'once' ? r.schedule.date ?? '' : ''}
-              onInput={(e) => {
-                const v = (e.target as HTMLInputElement).value;
-                const s0 = r.schedule.mode === 'once' ? r.schedule : null;
-                if (s0) update((x) => setTaskSchedule(x, r.item.id, r.block.id, { ...s0, date: v || undefined }));
-              }}
-            />
-          </div>
-        )}
-        {isCount && r.schedule.mode === 'count' && (
-          <div class="field">
-            <span class="lbl">Next one at{r.schedule.unit ? ` (${r.schedule.unit})` : ''}</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              placeholder="e.g. 60,000"
-              key={r.task.doneAt}
-              defaultValue={r.task.doneAt !== undefined ? String(r.task.doneAt + r.schedule.every) : ''}
-              enterKeyHint="done"
-              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-              onBlur={(e) => {
-                const v = Number((e.target as HTMLInputElement).value);
-                if ((e.target as HTMLInputElement).value !== '' && Number.isFinite(v)) update((x) => setNextReading(x, r.item.id, r.block.id, v));
-              }}
-            />
-          </div>
-        )}
-
-        <h4 class="mini">Settings</h4>
-        <Row p="often" label={isOnce ? 'Heads-up' : 'How often'} value={isOnce ? describeSchedule(r.schedule, t).replace(/^.* · /, '') : scheduleText(r)} />
-        {part === 'often' && (
-          <div class="setpanel">
-            <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
-          </div>
-        )}
-        {!isCount && <Row p="times" label={times.length > 1 ? 'Times' : 'Time'} value={times.join(' · ')} />}
-        {part === 'times' && (
-          <div class="setpanel">
-            <TimesPicker times={times} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />
-          </div>
-        )}
-        <Row p="name" label="Name and icon" value={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`} />
-        {part === 'name' && (
-          <div class="setpanel">
-            <div class="field">
-              <button type="button" class="emo-btn" aria-label="Change icon" onClick={() => setIcons(!icons)}>
-                {r.block.emoji ?? '🔁'}
-              </button>
-              <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
-            </div>
-            {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
-          </div>
-        )}
+      {isOnce && (
         <div class="field">
-          <span class="lbl">Reminders</span>
-          <span style={{ flex: 1 }} />
-          <Seg value={r.task.paused ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Paused']]} onChange={(v) => update((x) => setPaused(x, r.item.id, r.block.id, v === 'off'))} />
+          <span class="lbl">Date</span>
+          <input
+            type="date"
+            value={r.schedule.mode === 'once' ? r.schedule.date ?? '' : ''}
+            onInput={(e) => {
+              const v = (e.target as HTMLInputElement).value;
+              const s0 = r.schedule.mode === 'once' ? r.schedule : null;
+              if (s0) update((x) => setTaskSchedule(x, r.item.id, r.block.id, { ...s0, date: v || undefined }));
+            }}
+          />
         </div>
-        <button
-          class="link danger-link"
-          style={{ display: 'block', margin: '6px auto 0' }}
-          onClick={() => {
-            if (!confirm(`Remove "${r.block.label || 'this task'}" from ${itemName(r.list, r.item)}? Its history goes too.`)) return;
-            update((x) => removeItemBlock(x, r.item.id, r.block.id));
-            onClose();
-          }}
-        >
-          Remove this block
-        </button>
+      )}
+      {isCount && r.schedule.mode === 'count' && (
+        <div class="field">
+          <span class="lbl">Next one at{r.schedule.unit ? ` (${r.schedule.unit})` : ''}</span>
+          <input
+            type="number"
+            inputMode="decimal"
+            placeholder="e.g. 60,000"
+            key={r.task.doneAt}
+            defaultValue={r.task.doneAt !== undefined ? String(r.task.doneAt + r.schedule.every) : ''}
+            enterKeyHint="done"
+            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+            onBlur={(e) => {
+              const v = Number((e.target as HTMLInputElement).value);
+              if ((e.target as HTMLInputElement).value !== '' && Number.isFinite(v)) update((x) => setNextReading(x, r.item.id, r.block.id, v));
+            }}
+          />
+        </div>
+      )}
+
+      {canAct && (
+        <div class="actions">
+          <button type="button" onClick={onDoneNote}>
+            ✏️ {isCount ? 'Done, with reading' : 'Done earlier'}
+          </button>
+          {r.task.nextDue && (
+            <button type="button" class={snoozing ? 'on' : ''} onClick={() => setSnoozing(!snoozing)}>
+              💤 Snooze
+            </button>
+          )}
+          {!isCount && (
+            <button type="button" onClick={() => markDone(r, 'skip')}>
+              ⏭️ Skip
+            </button>
+          )}
+        </div>
+      )}
+      {snoozing && (
+        <div class="actions">
+          {snoozeOptions().map((o) => (
+            <button type="button" key={o.label} onClick={() => (snooze(r, o.until), setSnoozing(false))}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <Row p="often" label={isOnce ? 'Heads-up' : 'How often'} value={isOnce ? describeSchedule(r.schedule, t).replace(/^.* · /, '') : scheduleText(r)} />
+      {part === 'often' && (
+        <div class="setpanel">
+          <ScheduleEditor verb={r.block.label || itemName(r.list, r.item)} value={r.schedule} allowOnceDate={false} onChange={(s) => update((x) => setTaskSchedule(x, r.item.id, r.block.id, s))} />
+        </div>
+      )}
+      {!isCount && <Row p="times" label={times.length > 1 ? 'Times' : 'Time'} value={times.join(' · ')} />}
+      {part === 'times' && (
+        <div class="setpanel">
+          <TimesPicker times={times} onChange={(ts) => update((x) => setTaskTimes(x, r.item.id, r.block.id, ts))} />
+        </div>
+      )}
+      <Row p="name" label="Name and icon" value={`${r.block.emoji ?? '🔁'} ${r.block.label || itemName(r.list, r.item)}`} />
+      {part === 'name' && (
+        <div class="setpanel">
+          <div class="field">
+            <button type="button" class="emo-btn" aria-label="Change icon" onClick={() => setIcons(!icons)}>
+              {r.block.emoji ?? '🔁'}
+            </button>
+            <input class="left" value={r.block.label} placeholder="Task name" onInput={(e) => setBlock({ label: (e.target as HTMLInputElement).value })} />
+          </div>
+          {icons && <EmojiRow value={r.block.emoji} onPick={(e) => (setBlock({ emoji: e }), setIcons(false))} />}
+        </div>
+      )}
+      <div class="field">
+        <span class="lbl">Reminders</span>
+        <span style={{ flex: 1 }} />
+        <Seg value={r.task.paused ? 'off' : 'on'} options={[['on', 'On'], ['off', 'Paused']]} onChange={(v) => update((x) => setPaused(x, r.item.id, r.block.id, v === 'off'))} />
       </div>
-    </Sheet>
+
+      <h4 class="mini">History</h4>
+      <HistoryList itemId={r.item.id} blockId={r.block.id} name={r.block.label || itemName(r.list, r.item)} onPick={onPickHistory} />
+
+      <button
+        type="button"
+        class="link danger-link"
+        style={{ display: 'block', margin: '4px auto 0' }}
+        onClick={() => {
+          if (!confirm(`Remove "${r.block.label || 'this task'}" from ${itemName(r.list, r.item)}? Its history goes too.`)) return;
+          update((x) => removeItemBlock(x, r.item.id, r.block.id));
+        }}
+      >
+        Remove this task
+      </button>
+    </div>
   );
 }
 
@@ -299,18 +296,18 @@ function scheduleText(r: TaskRef): string {
   return daily ? `${w[0].toUpperCase()}${w.slice(1)} a day` : `${base} · ${w} that day`;
 }
 
-function TaskRow({ r, editing, first, last, onOpen, onDone }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; onOpen: () => void; onDone: () => void }) {
-  const t = today();
+function TaskRow({ r, editing, first, last, open, onOpen, onDone, onDoneNote, onPickHistory }: { r: TaskRef; editing: boolean; first: boolean; last: boolean; open: boolean; onOpen: () => void; onDone: () => void; onDoneNote: () => void; onPickHistory: (c: Completion) => void }) {
   const isCount = r.schedule.mode === 'count';
   const canAct = !r.task.paused && (r.task.nextDue || isCount);
   return (
-    <div class="taskbox tap" onClick={editing ? undefined : onOpen}>
+    <div class={`taskbox tap${open ? ' open' : ''}`} onClick={editing ? undefined : onOpen}>
       <div class="head">
         <span class="emo">{r.block.emoji ?? '🔁'}</span>
         <div class="txt" style={{ flex: 1, minWidth: 0 }}>
           <div class="t1">{r.block.label || itemName(r.list, r.item)}</div>
           <div class="t2">{scheduleText(r)}</div>
         </div>
+        {!editing && <span class="chev-big" aria-hidden="true">{open ? '▾' : '›'}</span>}
         {editing ? (
           <BlockTools itemId={r.item.id} blockId={r.block.id} label={r.block.label} first={first} last={last} />
         ) : (
@@ -323,10 +320,11 @@ function TaskRow({ r, editing, first, last, onOpen, onDone }: { r: TaskRef; edit
       </div>
       <TaskStatus r={r} />
       {!editing && r.schedule.mode === 'once' && !r.schedule.date && !r.task.paused && (
-        <button class="btn soft block" style={{ marginTop: '10px' }} onClick={(e) => (e.stopPropagation(), onOpen())}>
+        <button class="btn soft block" style={{ marginTop: '10px' }} onClick={(e) => (e.stopPropagation(), open || onOpen())}>
           📅 Set the date
         </button>
       )}
+      {open && !editing && <TaskPanel r={r} onDoneNote={onDoneNote} onPickHistory={onPickHistory} />}
     </div>
   );
 }
@@ -347,16 +345,18 @@ function BlockTools({ itemId, blockId, label, first, last }: { itemId: string; b
   );
 }
 
-function HistoryList({ itemId, name, onPick }: { itemId: string; name: string; onPick: (c: Completion) => void }) {
+function HistoryList({ itemId, blockId, name, onPick }: { itemId: string; blockId?: string; name: string; onPick: (c: Completion) => void }) {
   const d = useData();
   const t = today();
   const [all, setAll] = useState(false);
   const item = getItem(d, itemId)!;
-  const entries = historyFor(d, itemId);
-  if (!entries.length) return <div class="hint" style={{ padding: '0 22px 14px' }}>Nothing yet. Tap ✓ Done on a task and it shows up here.</div>;
-  const shown = all ? entries : entries.slice(0, 10);
+  const entries = historyFor(d, itemId, blockId);
+  const max = blockId ? 5 : 10;
+  if (!entries.length)
+    return <div class="hint" style={blockId ? { padding: '0 2px 8px' } : { padding: '0 22px 14px' }}>{blockId ? 'Not done yet.' : 'Nothing yet. Tap ✓ Done on a task and it shows up here.'}</div>;
+  const shown = all ? entries : entries.slice(0, max);
   return (
-    <div class="panel history-list">
+    <div class={`panel history-list${blockId ? ' inner' : ''}`}>
       {shown.map((c) => {
         const b = item.blocks.find((x) => x.id === c.blockId);
         const unit = b?.type === 'repeat' && b.schedule.mode === 'count' ? b.schedule.unit : '';
@@ -380,7 +380,7 @@ function HistoryList({ itemId, name, onPick }: { itemId: string; name: string; o
           </button>
         );
       })}
-      {entries.length > 10 && (
+      {entries.length > max && (
         <button class="link" style={{ width: '100%' }} onClick={() => setAll(!all)}>
           {all ? 'Show less' : `Show all ${entries.length}`}
         </button>
@@ -396,7 +396,6 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
   const [sheet, setSheet] = useState<null | 'menu' | 'icon' | 'add' | 'rename'>(openAdd ? 'add' : null);
   const [open, setOpen] = useState<string | null>(null); // task sheet, by block id
   const [doneFor, setDoneFor] = useState<string | null>(doneBlock ?? null);
-  const [snoozeFor, setSnoozeFor] = useState<string | null>(null);
   const [noteFor, setNoteFor] = useState<Completion | null>(null);
   const [editing, setEditing] = useState(false);
   const [newName, setNewName] = useState('');
@@ -427,7 +426,6 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
       else it.values[blockId] = v;
     });
   const doneR = byBlock(doneFor);
-  const snoozeR = byBlock(snoozeFor);
 
   return (
     <div class="page">
@@ -493,8 +491,11 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
           editing={editing}
           first={i === 0}
           last={i === tasks.length - 1}
-          onOpen={() => setOpen(r.block.id)}
+          open={open === r.block.id}
+          onOpen={() => setOpen(open === r.block.id ? null : r.block.id)}
           onDone={() => (r.schedule.mode === 'count' ? setDoneFor(r.block.id) : markDone(r))}
+          onDoneNote={() => setDoneFor(r.block.id)}
+          onPickHistory={setNoteFor}
         />
       ))}
       {infos.length > 0 && tasks.length > 0 && <h2 class="sec">Details</h2>}
@@ -527,23 +528,7 @@ export function ItemView({ id, doneBlock, openAdd }: { id: string; doneBlock?: s
       <h2 class="sec">History</h2>
       <HistoryList itemId={id} name={name} onPick={setNoteFor} />
 
-      <TaskSheet
-        r={byBlock(open)}
-        onClose={() => setOpen(null)}
-        onDoneNote={() => (setDoneFor(open), setOpen(null))}
-        onSnooze={() => (setSnoozeFor(open), setOpen(null))}
-      />
       {doneR && <DoneSheet r={doneR} open onClose={() => setDoneFor(null)} />}
-      <Sheet open={!!snoozeR} onClose={() => setSnoozeFor(null)} title={snoozeR ? `Snooze ${snoozeR.title}` : ''}>
-        <div class="menu">
-          {snoozeOptions().map((o) => (
-            <button key={o.label} onClick={() => (snoozeR && snooze(snoozeR, o.until), setSnoozeFor(null))}>
-              <span class="emo">💤</span>
-              {o.label}
-            </button>
-          ))}
-        </div>
-      </Sheet>
       <NoteSheet c={noteFor} onClose={() => setNoteFor(null)} />
       <AddBlockSheet item={item} list={list} open={sheet === 'add'} onClose={() => setSheet(null)} />
 

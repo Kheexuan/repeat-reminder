@@ -1,8 +1,10 @@
 import { useState } from 'preact/hooks';
 import { today } from '../core/dates';
-import { allTasks, getList, itemName, moveList } from '../core/ops';
+import { allTasks, getList, itemName, moveList, type TaskRef } from '../core/ops';
+import { itemWordFor } from '../core/templates';
+import { ItemCard, itemRows } from './ListView';
 import { update, useData } from '../store/store';
-import { Avatar, colorVars, Empty, TaskStatus, urgency } from './parts';
+import { Avatar, colorVars, Empty, TaskMenu, TaskStatus, urgency } from './parts';
 import { go } from './router';
 
 /** Finds items across every list by name or any text detail. */
@@ -48,7 +50,7 @@ export function Lists() {
   const t = today();
   const [q, setQ] = useState('');
   const [reorder, setReorder] = useState(false);
-  const tasks = allTasks(d).filter((r) => r.task.nextDue && !r.task.paused);
+  const [menu, setMenu] = useState<TaskRef | null>(null);
   const lists = [...d.lists].sort((a, b) => a.order - b.order);
   return (
     <div class="page">
@@ -93,32 +95,36 @@ export function Lists() {
           ))}
         </div>
       ) : (
-        <div class="grid">
+        <>
+          {/* Every list with its items right here, so an item is one tap away. */}
           {lists.map((l) => {
-            const items = d.items.filter((i) => i.listId === l.id && !i.archived).length;
-            const due = tasks.filter((r) => r.list.id === l.id && r.task.nextDue! <= t).length;
+            const rows = itemRows(d, l, t);
+            const word = itemWordFor(l);
             return (
-              <button class="tile" style={colorVars(l)} onClick={() => go(`/list/${l.id}`)} key={l.id}>
-                <span class="emo">{l.emoji}</span>
-                <span>
-                  <div class="name">{l.name}</div>
-                  <div class="count">
-                    {items} {items === 1 ? l.itemWord || 'item' : (l.itemWord || 'item') + 's'}
-                    {due > 0 && (
-                      <>
-                        {' · '}
-                        <b>{due} due</b>
-                      </>
-                    )}
-                  </div>
-                </span>
-              </button>
+              <section key={l.id}>
+                <h2 class="sec">
+                  <button class="link strong sec-link" onClick={() => go(`/list/${l.id}`)}>
+                    {l.emoji} {l.name} ›
+                  </button>
+                  <span class="spacer" />
+                  <button class="link" onClick={() => go(`/list/${l.id}?add=1&t=${Date.now()}`)}>
+                    ＋ Add {word}
+                  </button>
+                </h2>
+                {rows.length === 0 && <div class="hint" style={{ padding: '0 22px 12px' }}>No {word}s yet.</div>}
+                {rows.map(({ item, mine, top }) => (
+                  <ItemCard key={item.id} list={l} item={item} mine={mine} top={top} onMore={setMenu} />
+                ))}
+              </section>
             );
           })}
-          <button class="tile add" onClick={() => go('/new')}>
-            <span style={{ fontSize: '28px' }}>＋</span>New list
-          </button>
-        </div>
+          <div class="addcard">
+            <button class="link strong" style={{ width: '100%', padding: '6px' }} onClick={() => go('/new')}>
+              ＋ New list
+            </button>
+          </div>
+          <TaskMenu r={menu} onClose={() => setMenu(null)} />
+        </>
       )}
     </div>
   );

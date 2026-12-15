@@ -2,14 +2,14 @@ import { useState } from 'preact/hooks';
 import { today } from '../core/dates';
 import { allTasks, completeMany, getList, itemName, undoCompletion, type TaskRef } from '../core/ops';
 import { itemWordFor } from '../core/templates';
-import type { Item, List } from '../core/types';
+import type { AppData, Item, List } from '../core/types';
 import { update, useData } from '../store/store';
 import { AddItemForm } from './fields';
-import { Avatar, bySoonest, colorVars, Empty, quickDone, TaskMenu, TaskStatus, Tick, urgency } from './parts';
+import { Avatar, bySoonest, colorVars, Empty, quickDone, TaskMenu, TaskStatus, Tick } from './parts';
 import { back, canGoBack, go } from './router';
 import { toast } from './toast';
 
-function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; item: Item; mine: TaskRef[]; top?: TaskRef; onMore: (r: TaskRef) => void; dim?: boolean }) {
+export function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; item: Item; mine: TaskRef[]; top?: TaskRef; onMore: (r: TaskRef) => void; dim?: boolean }) {
   return (
     <div class="card tap" style={{ ...colorVars(list), opacity: dim ? 0.6 : 1 }} onClick={() => go(`/item/${item.id}`)}>
       <Avatar list={list} item={item} />
@@ -40,6 +40,24 @@ function ItemCard({ list, item, mine, top, onMore, dim }: { list: List; item: It
   );
 }
 
+/** A list's live items with the task each shows (the soonest), soonest first. */
+export function itemRows(d: AppData, list: List, t: string, match: (i: Item) => boolean = () => true) {
+  const tasks = allTasks(d, true).filter((r) => r.list.id === list.id);
+  return d.items
+    .filter((i) => i.listId === list.id && !i.archived && match(i))
+    .map((item) => {
+      const mine = tasks.filter((r) => r.item.id === item.id);
+      const active = mine.filter((r) => !r.task.paused && (r.task.nextDue || r.schedule.mode === 'count'));
+      // The card shows whichever task comes up first.
+      const top = [...active].sort(bySoonest(t))[0];
+      return { item, mine, top };
+    })
+    .sort((a, b) => {
+      if (a.top && b.top) return bySoonest(t)(a.top, b.top) || itemName(list, a.item).localeCompare(itemName(list, b.item));
+      return (a.top ? 0 : 1) - (b.top ? 0 : 1) || itemName(list, a.item).localeCompare(itemName(list, b.item));
+    });
+}
+
 export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
   const d = useData();
   const list = getList(d, id);
@@ -64,19 +82,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
   const live = listItems.filter((i) => !i.archived);
   const archived = listItems.filter((i) => i.archived);
   const match = (i: Item) => !q || itemName(list, i).toLowerCase().includes(q.toLowerCase());
-  const rows = live
-    .filter(match)
-    .map((item) => {
-      const mine = tasks.filter((r) => r.item.id === item.id);
-      const active = mine.filter((r) => !r.task.paused && (r.task.nextDue || r.schedule.mode === 'count'));
-      // The card shows whichever task comes up first.
-      const top = [...active].sort(bySoonest(t))[0];
-      return { item, mine, top };
-    })
-    .sort((a, b) => {
-      if (a.top && b.top) return bySoonest(t)(a.top, b.top) || itemName(list, a.item).localeCompare(itemName(list, b.item));
-      return (a.top ? 0 : 1) - (b.top ? 0 : 1) || itemName(list, a.item).localeCompare(itemName(list, b.item));
-    });
+  const rows = itemRows(d, list, t, match);
   // Everything due now that can be done in one tap (not count tasks: those need a reading).
   const dueNow = tasks.filter((r) => !r.item.archived && !r.task.paused && r.schedule.mode !== 'count' && r.task.nextDue && r.task.nextDue <= t);
   const dueLabels = [...new Set(dueNow.map((r) => r.block.label || 'Do'))];
@@ -120,7 +126,7 @@ export function ListView({ id, openAdd }: { id: string; openAdd: boolean }) {
       )}
 
       {live.length === 0 && !adding && (
-        <Empty emoji={list.emoji} title={`No ${word}s yet`} text={`Add your first ${word}. Then give it blocks, like Water every 7 days.`} />
+        <Empty emoji={list.emoji} title={`No ${word}s yet`} text={`Add your first ${word}. It comes with tasks ready to go.`} />
       )}
 
       {rows.map(({ item, mine, top }) => (

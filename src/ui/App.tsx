@@ -111,8 +111,8 @@ export function App() {
   if (p0 === 'lists') page = <Lists />;
   else if (p0 === 'list' && p1 && p2 === 'edit') (page = <ListSettings id={p1} isNew={route.query.has('new')} />), (tab = 'lists');
   else if (p0 === 'list' && p1) (page = <ListView key={p1 + (route.query.get('t') ?? '')} id={p1} openAdd={route.query.has('add')} />), (tab = 'lists');
-  else if (p0 === 'item' && p1) (page = <ItemView key={p1 + (route.query.get('t') ?? '')} id={p1} doneBlock={route.query.get('done')} openAdd={route.query.has('addblock')} />), (tab = '');
-  else if (p0 === 'new') page = <NewList />;
+  else if (p0 === 'item' && p1) (page = <ItemView key={p1 + (route.query.get('t') ?? '')} id={p1} doneBlock={route.query.get('done')} openAdd={route.query.has('addblock')} />), (tab = 'lists');
+  else if (p0 === 'new') (page = <NewList />), (tab = 'lists');
   else if (p0 === 'settings') page = <Settings />;
   else if (p0 === 'calendar') page = <Calendar />;
   else if (p0 === 'history') (page = <History />), (tab = 'settings');
